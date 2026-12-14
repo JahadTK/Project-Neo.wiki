@@ -1,0 +1,57 @@
+# Project Neo wiki
+
+Project Neo is a CUDA inference engine for **Qwen4-35B-A3B** on one or more **Tesla P100 16 GB** cards. It was written
+from scratch for `sm_60` and for this model's GGUF; it does not link ggml or llama.cpp (one ggml header is borrowed for the
+quantized block layouts). Every weight the GPU multiplies sits in VRAM, and it serves OpenAI-compatible requests with tool
+calls for agents.
+
+This wiki is the long-form documentation. The [README](https://github.com/JahadTK/Project-Neo#readme) is the short version
+and the place to start.
+
+## Start here
+
+| page | for |
+| --- | --- |
+| [[Installation]] | what you need, and `./neo setup` step by step |
+| [[Everyday use]] | start, stop, status, logs, config, service |
+| [[Troubleshooting]] | `./neo doctor`, the common failures, and what they mean |
+| [[Configuration]] | every setting in `neo.conf`, with defaults |
+
+## Using it
+
+| page | for |
+| --- | --- |
+| [[OpenAI API]] | endpoints, request fields, streaming, tool calls, reasoning |
+| [[Several cards]] | one port, many cards, and how conversations move between them |
+| [[Long conversations]] | contexts up to 768K, and keeping several conversations at once |
+| [[Memory and the n-gram table]] | why 8 GB is enough, and RAM versus drive |
+| [[Loop guard]] | what it detects, the modes, and when to turn it off |
+
+## Understanding it
+
+| page | for |
+| --- | --- |
+| [[How it works]] | the engine, the server, and the several-card design |
+| [[Performance]] | measured speeds, and how they were measured |
+| [[Numerics]] | precision, and why the answers match llama.cpp |
+
+## Project
+
+| page | for |
+| --- | --- |
+| [[Building from source]] | the engine, the release file, and the toolchain |
+| [[Contributing]] | layout, tests, benchmarks, and the rules this project keeps |
+| [[Credits and licences]] | what is borrowed, and under which terms |
+
+## What Project Neo is not
+
+- **Not a general model runner.** It reads one architecture (`qwen4exp`) and one model family. Another GGUF will not load.
+- **Not for other cards.** It is built for `sm_60` and checks for a Tesla P100 at startup. Other cards, and the 12 GB P100,
+  do not work.
+- **Not for Windows, WSL or macOS.** The P100 needs a real Linux install with the proprietary NVIDIA kernel module.
+- **Not a chat web UI.** It is an API server, plus a small terminal chat (`./neo chat`).
+
+## Version
+
+This wiki describes **0.5.0**. Each release has its own notes on the
+[releases page](https://github.com/JahadTK/Project-Neo/releases); the changelog is in the repository.
