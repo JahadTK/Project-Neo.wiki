@@ -1,0 +1,60 @@
+# Long conversations
+
+```bash
+./neo config context 768K
+./neo restart
+```
+
+The context can be **64K, 128K, 256K, 512K or 768K**. The newest part of the conversation is on the card; older parts are in
+the computer's memory and are read from there as they are needed. Short prompts are as fast as with 64K.
+
+With the context really full, measured once each while other jobs were running:
+
+| tokens already in the conversation | reading | writing |
+| --- | ---: | ---: |
+| 131K | 878 | 89 - 109 |
+| 262K | 828 | 87 - 90 |
+| 512K | 781 | 74 - 84 |
+| 760K | 734 | 70 - 73 |
+
+Only what is new is read, so the wait for an answer depends on the new message, not on the conversation:
+
+| seconds until the answer starts | 2K new tokens | 8K | 32K |
+| --- | ---: | ---: | ---: |
+| after 100K tokens | 2.4 | 9.5 | 38 |
+| after 512K tokens | 3.1 | 12.1 | 49 |
+
+Reading 760K tokens at once takes 17 minutes. Codes hidden at four depths of a prompt of about 750K tokens were found 4 out
+of 4 times.
+
+## Several conversations at once
+
+When a request belongs to another conversation, the current one is **set aside in memory** and continued later without
+reading it again: coming back to 105K tokens takes about half a second instead of two minutes. Conversations with the same
+long system prompt share it. One answer is still written at a time per card.
+
+- `conversations_ram`: how much memory they may take, in GB. `auto` (default) is half of what is left next to the n-gram
+  table and the system; `0` turns it off. The one unused for longest goes first.
+- `conversations_disk`: GB on the drive for those that no longer fit; `0` (default) is off. These **survive a restart**. The
+  files hold the text of your conversations, readable only by you; they are in `.neo/conversations` or
+  `conversations_folder`.
+
+```bash
+./neo config conversations_disk 50
+```
+
+`GET /stats` shows what is set aside. Continued answers are the same as if the conversation had never been set aside.
+
+## What it costs
+
+A full 768K conversation takes about **10 GB of system memory** besides the n-gram table, or about 52 GB together with the
+table in memory. With 8 GB in all, keep to the 64K context. See [[Memory and the n-gram table]].
+
+## How it stays exact
+
+The K/V cache of older tokens lives in system memory; the card keeps the newest ones and those used recently. This moves
+data and changes no arithmetic: logits and texts are **bit-identical** to a run that keeps everything on the card, checked
+up to 94K tokens, and at 257K between two very different amounts on the card.
+
+Conversations are matched by their longest common token prefix, so a conversation is continued from the last point it
+shares with the new prompt. That is why a client that drops the earlier reasoning still continues cheaply.
