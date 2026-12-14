@@ -9,6 +9,7 @@ hand; `./neo restart` applies changes. `./neo config` shows the current values, 
 
 | name | default | what |
 | --- | --- | --- |
+| `variant` | `ista` | which model file: `ista` (the original) or `swift` (UkisAI's fine-tune that thinks for fewer tokens). Same engine, same n-gram table. `./neo config variant swift` finds or downloads the other file |
 | `model` | *(set by setup)* | the model file, split 1 of 2 |
 | `ngram_file` | *(empty)* | the n-gram table's file, if it is not next to the model (or in `ngram/` there). It may be on another drive |
 | `ngram` | `auto` | where the 41 GB n-gram table is read from: `ram`, `drive`, or `auto` (ram if it fits). Same answers either way; see [[Memory and the n-gram table]] |

@@ -5,6 +5,8 @@ from scratch for `sm_60` and for this model's GGUF; it does not link ggml or lla
 quantized block layouts). Every weight the GPU multiplies sits in VRAM, and it serves OpenAI-compatible requests with tool
 calls for agents.
 
+![Project Neo Unity](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-cover.png)
+
 This wiki is the long-form documentation. The [README](https://github.com/JahadTK/Project-Neo#readme) is the short version
 and the place to start.
 
@@ -53,5 +55,5 @@ and the place to start.
 
 ## Version
 
-This wiki describes **0.5.0**. Each release has its own notes on the
+This wiki describes **0.5.1**. Each release has its own notes on the
 [releases page](https://github.com/JahadTK/Project-Neo/releases); the changelog is in the repository.

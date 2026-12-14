@@ -4,34 +4,42 @@
 ./neo setup --multi-gpu 0,1,2      # or later: ./neo config gpus 0,1,2 && ./neo restart
 ```
 
-Each card keeps a **complete copy of the model**, so a request never spans cards: its speed is the single-card speed, and
-the cards add up. There is no limit in the server; use as many cards as the computer has.
+Each card keeps a **complete copy of the model**, so a request never spans cards: it decodes at the single-card speed, and
+the cards' decode rates add up. There is no limit in the server; use as many cards as the computer has.
 
 ## What it gives you
 
-320-token answers, 64K context:
+N identical conversations at once, one per card, 64K context, greedy, the mean of two clean runs:
 
-| cards | conversations at once | decode rate | per answer | all of them together |
-| --- | ---: | ---: | ---: | ---: |
-| 1 | 1 | 98 tokens/s | 3.4 s | 94 tokens/s |
-| 1 | 3 | 98 tokens/s | 6.9 s | 92 tokens/s |
-| 2 | 2 | 98 tokens/s | 3.5 s | 185 tokens/s |
-| 3 | 3 | 98 tokens/s | 3.5 s | 275 tokens/s |
-| 3 | 1 | 98 tokens/s | 3.4 s | 93 tokens/s |
-| 2 | 6 | 97 tokens/s | 7.0 s | 181 tokens/s |
-| 3 | 6 | 97 tokens/s | 5.3 s | 272 tokens/s |
+| cards | conversations at once | decode rate of each | sum of the decode rates |
+| --- | ---: | ---: | ---: |
+| fresh text, 300-token answers | | | |
+| 1 | 1 | 100.9 tokens/s | 100.7 tokens/s |
+| 2 | 2 | 101.1 tokens/s | 201.5 tokens/s (2.00x) |
+| 3 | 3 | 101.8 tokens/s | 304.3 tokens/s (3.02x) |
+| a long answer, 2,048 tokens | | | |
+| 1 | 1 | 94.3 tokens/s | 94.3 tokens/s |
+| 2 | 2 | 94.7 tokens/s | 189.3 tokens/s (2.01x) |
+| 3 | 3 | 94.5 tokens/s | 283.4 tokens/s (3.01x) |
 
-Two different numbers, and they must not be confused:
+What the two columns mean, and what is left out of both:
 
-- **decode rate** is what one answer is written at, the figure [[Performance]] advertises. It is the same on one card and
-  on three, because a request never spans cards.
-- **all of them together** is the tokens of every conversation divided by the wall time, prompt reading included. It is
-  the throughput of the whole server, which is what several cards are for.
+- **decode rate** is what one answer is written at: the tokens it generated divided by the time spent generating them,
+  measured per request by the server. Prompt reading is not in it. It is the same on one card and on three, because a
+  request never spans cards.
+- **sum of the decode rates** is what all the cards write together: every token generated inside the common decode
+  window, divided by the window's length. The window runs from the moment the last conversation produced its first token
+  to the moment the first one produced its last, so all of them are decoding and none is reading its prompt.
+- **prompt reading** is a separate rate (prompt tokens over the time to the first token) and is in neither column.
 
-Read the table by row: **one** conversation decodes at 98 tokens/s and the server does 94, on one card or three — there
-is nothing to add. **Three** conversations decode at 98 each on one card too, but they queue (6.9 s per answer) and the
-server manages 92 in all; on three cards they run side by side (3.5 s per answer) and the server manages 275, which is
-3.0x. **The cards add throughput, not latency.**
+> **Correction (0.5.1).** 0.5.0 gave 275 tokens/s for three cards. That figure was tokens over wall time with prompt
+> reading counted in, not the decode rates summed. Measured properly, the decode rates of three cards sum to 304 tokens/s
+> on the fresh test (283 on a long answer). End to end, prompt reading included, the same fresh test gives 271.
+
+![Decode rate of each conversation and the sum of the decode rates as the cards are added](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-scaling.png)
+
+**The cards add decode rate, not speed to a single answer.** One conversation on three cards is written at the same
+~101 tokens/s as on one card.
 
 With more conversations than cards they wait their turn, and the cards still add up.
 

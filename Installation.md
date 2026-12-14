@@ -28,14 +28,31 @@ cd Project-Neo
 Setup asks a few questions and does the rest:
 
 1. **which cards** to use (one, or several that share one port);
-2. **where the models are**, or where they should go;
-3. **the context size** (64K by default, up to 768K);
-4. **the port** (8094 by default);
-5. **this computer only, or the whole network** (the network needs an API key).
+2. **which model file** (see [Two model files](#two-model-files) below; ISTA's is the default);
+3. **where the models are**, or where they should go;
+4. **the context size** (64K by default, up to 768K);
+5. **the port** (8094 by default);
+6. **this computer only, or the whole network** (the network needs an API key).
 
 Then it downloads the ready-made engine (26 MB), the server's Python packages and the model (56.5 GB, or whatever part of
 it you do not have yet), checks everything, starts the server and tests it. **No compiler and no CUDA toolkit are
 needed.** If it is interrupted, run it again and it continues.
+
+## Two model files
+
+Since 0.5.1 setup offers two builds of Qwen4-35B-A3B. Both are IQ3_XXS GGUFs quantized with GSQ-RCO, both run on the same
+engine at the same speed, and both use the same 41 GB n-gram table, byte for byte; only the 15.5 GB of weights differ.
+
+| choice | file | what it is |
+| --- | --- | --- |
+| `ista` (default) | [ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF) | the original model, quantized by ISTA-DASLab |
+| `swift` | [ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF) | UkisAI's fine-tune of it, trained to think for fewer tokens, quantized with ISTA's allocations |
+
+Both are Apache 2.0. `--variant ista|swift` chooses without asking. To switch later, `./neo config variant swift` (or
+`ista`): the other file is used if it is already there, otherwise setup asks and downloads only its 15.5 GB into the
+model's folder; the table stays where it is. `./neo status` and `./neo doctor` say which one is configured. A
+conversation stored by one file is never continued by the other; after a switch it is read again. How the two compare
+on this engine: [[Performance]].
 
 ## First run
 
@@ -58,6 +75,7 @@ Every question has an option, so setup can run unattended:
 | --- | --- |
 | `--gpu N` | which card, by the number `nvidia-smi` shows |
 | `--multi-gpu N,N,...` | several cards on one port |
+| `--variant ista\|swift` | which model file (default `ista`) |
 | `--models DIR` | where the models are, or where to download them |
 | `--ngram DIR` | keep the 41 GB n-gram table in another folder or on another drive |
 | `--ngram-in auto\|ram\|drive` | keep the table in memory, or read it from the drive |
@@ -94,7 +112,8 @@ The models go wherever you chose, by default a folder you pick during setup.
 ```
 
 shows what is new and asks. The new version is downloaded, checked and **tested on your card before anything is
-replaced**; if it fails, the installed version stays and is started again. Models and settings are kept.
+replaced**; if it fails, the installed version stays and is started again. Models and settings are kept (a setup from
+before 0.5.1 keeps the ISTA file).
 `./neo update --rollback` goes back to the version before. Project Neo never looks for updates by itself.
 
 ## Uninstalling

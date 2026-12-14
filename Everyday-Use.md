@@ -14,6 +14,7 @@
 | `./neo doctor` | checks the computer and changes nothing (see [[Troubleshooting]]) |
 | `./neo config` | shows the settings; `./neo config context 768K` changes one |
 | `./neo setup` | asks the questions again, for example to change the cards or the models folder |
+| `./neo config variant swift` | the other model file (`ista` or `swift`); only its 15.5 GB are downloaded if it is not there |
 | `./neo update` | gets the newest version (see [[Installation]]) |
 | `./neo service on\|off` | starts the server automatically with the computer (off by default) |
 | `./neo uninstall` | removes what setup made |
@@ -21,15 +22,16 @@
 ## What `status` tells you
 
 ```
-Project Neo 0.5.0
+Project Neo 0.5.1
   address   http://127.0.0.1:8094/v1
   state     ready, up 2 minutes, 0 working, 0 waiting
+  model     Qwen4-35B-A3B, GSQ-RCO (ISTA-DASLab) (variant ista)
   models    /data/models; n-gram table in memory
   context   65536 tokens, prompts read 2048 at a time
   card 0    Tesla P100-PCIE-16GB, 436 MiB free, 12 requests
   card 1    Tesla P100-PCIE-16GB, 436 MiB free, 9 requests, 1 conversation taken over
   together  2 cards, one port; 7 conversations known
-  process   12345, version 0.5.0
+  process   12345, version 0.5.1
 ```
 
 With one card the line reads `card` instead of `card N`, and there is no `together` line. The per-card counts are requests

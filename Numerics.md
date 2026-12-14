@@ -18,7 +18,7 @@ been verified.
 
 ## What has been verified
 
-All figures below are the **0.5.0 release build**, as published in the README's numerics section.
+All figures below are the **0.5.0 release build** (0.5.1 uses the same engine, unchanged), as published in the README's numerics section.
 
 | check | result |
 | --- | --- |

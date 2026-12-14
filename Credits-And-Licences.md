@@ -27,6 +27,10 @@ The `neo-engine-*.tar.gz` of a GitHub release also contains, linked statically:
 
 ## Downloaded by `./neo setup`, not included
 
+- The model files: [ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF)
+  (Apache 2.0), or with the Swift choice the weights from
+  [ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF) (Apache 2.0) and
+  the n-gram table from ISTA-DASLab's release.
 - The server's Python packages from PyPI (`setup/requirements.txt`): jinja2 and MarkupSafe (BSD-3-Clause), tokenizers
   (Apache 2.0); pip (MIT) installs them.
 - Only with `./neo setup --build`: the packages in `setup/toolchain-linux-64.lock` from conda-forge (GCC, CMake and
@@ -37,6 +41,7 @@ The `neo-engine-*.tar.gz` of a GitHub release also contains, linked statically:
 - [ggml / llama.cpp](https://github.com/ggml-org/llama.cpp): the GGUF format and the quantization formats Project Neo
   reads, and the reference it is checked against.
 - [ISTA-DASLab](https://huggingface.co/ISTA-DASLab): the GSQ-RCO quantization and the IQ3_XXS file.
+- [UkisAI](https://huggingface.co/ukisai): Swift Qwen4-35B-A3B and its GSQ-RCO IQ3_XXS file (Apache 2.0).
 - [Qwen](https://huggingface.co/Qwen): the Qwen4-35B-A3B model.
 - [Megla123/Scream-P100](https://github.com/Megla123/Scream-P100): `bench.py`, used for every speed number here.
 - The r/P100Users community, for the name.
