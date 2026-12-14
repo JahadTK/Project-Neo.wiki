@@ -1,0 +1,69 @@
+# How it works
+
+Project Neo is two pieces: a **CUDA engine** written from scratch for the P100, and a **Python server** that speaks the
+OpenAI API and, with several cards, decides which card serves each request.
+
+## The engine
+
+`engine/src/`, built into `libsolo_api.so` and called from Python through a small C API.
+
+- **Written for `sm_60` and this model's GGUF.** It does not link ggml or llama.cpp; one ggml header is borrowed for the
+  quantized block layouts (see [[Credits and licences]]).
+- **Every weight the GPU multiplies sits in VRAM**: 14.03 GB per card, plus 0.49 GB for the MTP draft block.
+- **The forward pass** follows the `qwen4exp` graph: GDN (gated delta net), QSA attention with a block indexer for long
+  contexts, hyper-connections, the PLE n-gram embedding, a 256-expert MoE router, and the output head.
+- **Drafting** with the model's own MTP block and with n-gram lookup over the sequence so far. A drafted token is accepted
+  only when it matches the model's own choice, so the output is a sample of the model itself; drafting changes speed, not
+  what the model means.
+- **All VRAM is reserved at startup**, before the server reports ready. Nothing is allocated after that, so a running
+  server cannot run out of VRAM.
+
+## The server
+
+`server/`, Python, standard library plus `jinja2` and `tokenizers`.
+
+- **The tokenizer and the chat template come from the GGUF itself**, so there is no separate tokenizer file to keep in
+  step with the model.
+- **One request at a time per card**, in the order they arrived. A client that disconnects gives up its place, also during
+  a long prompt read.
+- **Long prompts** are read in chunks; a stream sends a comment every 10 seconds so clients do not time out.
+
+| file | what |
+| --- | --- |
+| `server/solo_server.py` | the HTTP side, the tokenizer, the request path; one card |
+| `server/multi_gpu_server.py` | the same server for several cards |
+| `server/pool.py` | routing and conversation handover between cards |
+| `server/serving.py` | the queue, clients that leave, streams that stay alive |
+| `server/tool_calls.py` | tool-call parsing and rendering |
+
+## Conversations and the store
+
+A conversation is its tokens plus the state that cannot be recomputed from them: K/V rows, the indexer's keys, and the
+recurrent state (GDN, PLE).
+
+- **K/V rows and index keys live in pages of 4,096 tokens** in pinned system memory. A page, once full, never changes, so
+  several conversations, and several cards, can share it.
+- **The recurrent state lives in snapshots**, one per point a conversation can be resumed from.
+- **A conversation is matched by its longest common token prefix** with the new prompt. That is why continuing a
+  conversation costs about half a second instead of re-reading it, and why a client that drops the earlier reasoning still
+  continues cheaply.
+- **One store for all cards**, so a parked conversation is a list of pages any card can pick up. That is what makes a
+  handover take milliseconds. See [[Several cards]].
+
+## What is on the card, and what is not
+
+| | where |
+| --- | --- |
+| weights (14.03 GB) and the MTP block (0.49 GB) | VRAM, per card |
+| the newest K/V rows and those used recently | VRAM |
+| older K/V rows and index keys | pinned system memory, shared by all cards |
+| the 41 GB n-gram table | system memory or the SSD, shared by all cards |
+| the token embedding (1 GB) | system memory, shared by all cards |
+
+See [[Memory and the n-gram table]] and [[Long conversations]].
+
+## The C API
+
+The engine exposes a small C API (`engine/src/api.cpp`) that the server calls through `ctypes`: open and close, prefill a
+prompt, step, cancel a read from another thread, read progress, and the statistics endpoints. With several cards it also
+carries the device, the shared store, and the conversation handover.
