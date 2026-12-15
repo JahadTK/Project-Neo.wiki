@@ -17,7 +17,7 @@ The [[Web page]]'s Advanced tab shows the same settings, each with an explanatio
 | `images` | `off` | image input: `on` (PNG, JPEG and WebP in chat messages; the 0.9 GB image projector, about 2 GB of memory) or `off`. Text answers are the same either way; see [[Images]] |
 | `projector_file` | *(empty)* | the image projector's file, if it is not next to the model |
 | `gpus` | `0` | which cards, by the numbers `nvidia-smi` shows: one (`0`) or as many as the computer has (`0,1,2,...`). They share one port and one model; see [[Several cards]] |
-| `context` | `65536` | context in tokens: 64K, 128K, 256K, 512K or 768K. What does not fit on the card stays in memory; see [[Long conversations]] |
+| `context` | `65536` | context in tokens: 64K, 128K, 256K, 512K, 768K or 1M. What does not fit on the card stays in memory; see [[Long conversations]] |
 | `conversations_ram` | `auto` | memory for conversations that are set aside, in GB: `auto`, `0` (off) or a number |
 | `conversations_disk` | `0` | drive space for those that no longer fit, in GB. `0` is off. The files hold their text |
 | `conversations_folder` | *(empty)* | where those files go (default `.neo/conversations`) |
@@ -25,7 +25,7 @@ The [[Web page]]'s Advanced tab shows the same settings, each with an explanatio
 | `host` | `127.0.0.1` | `127.0.0.1`: only this computer. `0.0.0.0`: the whole network (an `api_key` is advised) |
 | `api_key` | *(empty)* | clients must send it as `Authorization: Bearer KEY`. Empty: no key |
 | `reasoning` | `xhigh` | default reasoning effort: `off`, `low`, `high` or `xhigh`. A request can choose its own |
-| `extra_args` | *(empty)* | more options for `server/solo_server.py` (see its `--help`) |
+| `extra_args` | *(empty)* | more options for `server/neo_server.py` (see its `--help`) |
 
 ### Engine options (0.6.0)
 
@@ -93,42 +93,68 @@ loads. See [[Images]].
 These are for tests and comparisons; normal use needs none of them. They are read by the engine and the server, not by
 `./neo`.
 
+### The names since 0.8.0
+
+Until 0.7.0 the switches and two of the files carried the project's early name. 0.8.0 renamed them:
+
+| before 0.8.0 | since 0.8.0 |
+| --- | --- |
+| every `SOLO_X` switch (`SOLO_NGRAM`, `SOLO_PARK_GB`, `SOLO_CALIBRATE`, ...) | `NEO_X`, the rest of the name the same (`NEO_NGRAM`, `NEO_PARK_GB`, `NEO_CALIBRATE`, ...) |
+| `engine/build/libsolo_api.so` | `engine/build/libneo.so` |
+| `engine/build/solo_cli` | `engine/build/neo_cli` |
+| `server/solo_server.py` | `server/neo_server.py` |
+| log lines starting `solo:` | `neo:` |
+| `owned_by: "solo-p100"` in `/v1/models` | `"project-neo"` |
+
+**The old names still work in 0.8 and 0.9**, and 0.10.0 drops them. A `SOLO_X` that is set counts as `NEO_X` (if both are
+set, `NEO_X` is used), and the server's log says so once for each: `neo: SOLO_PARK_GB is now called NEO_PARK_GB; the old
+name works until 0.10.0`. `server/solo_server.py` starts `neo_server.py`, the build makes a `solo_cli` copy and a
+`libsolo_api.so` link, and the release file carries that link too. The functions of the engine's C API (`solo_open`,
+`solo_prefill`, ...) keep their names: they are an interface between the server and its library, not something to type.
+
+Bench scripts in `bench/` set the new names; to compare with a tree before 0.8.0, which reads only `SOLO_*`, set the old
+names for it.
+
 | switch | default | what |
 | --- | --- | --- |
-| `SOLO_BATCH` | unset | prompt tokens per forward call, same as `--batch`; unset chooses 2048, 1024 or 512 (see [[Memory and the n-gram table]]) |
-| `SOLO_LOOP_GUARD` | `nudge` | server default for the loop guard; see [[Loop guard]] |
-| `SOLO_LOOP_ESCALATE` | `8192` | with `nudge`: end the reasoning if a loop goes on this many tokens after detection (0: never) |
-| `SOLO_DRAFT_SET` | `engine/data/draft_set_qwen4.txt` | the MTP draft vocabulary: the 64K tokens the model generates most (`bench/draft_corpus.py`, `bench/draft_set.py`); empty means token ids 0..65535 |
-| `SOLO_NGRAM` | `ram` | `ssd`: the n-gram table stays on the drive and its rows are read as needed; `./neo` sets it from `ngram` |
-| `SOLO_NGRAM_WARM` | `1` | with `SOLO_NGRAM=ram`: page the table and token embedding into the page cache in the background at load; `./neo` sets it from `ngram_warm` |
-| `SOLO_CALIBRATE` | `1` | measure draft costs at load; `0` uses fixed costs, for repeatable drafting in A/B tests of outputs |
-| `SOLO_GEMM_H2` | `1` | half2 prompt GEMM (see [[Numerics]]); `0` restores the fp32 GEMM |
-| `SOLO_GEMM_N` | `1` | the k_gemmN family of prompt GEMMs; `0` restores the earlier half2 kernel |
-| `SOLO_HALF2` | `1` | half2 for verify windows of 2-16 tokens; `0` restores fp32 |
-| `SOLO_LS_MVS` | `1` | (0.7.0) verify windows of 2-16 tokens on the lane-sliced matrices: activations staged in shared memory, 16 columns in one pass. The same results as `0`, the earlier kernels in parts of 8 |
-| `SOLO_MVS_H16` | `1` | (0.7.0) with `SOLO_LS_MVS`: fp16 partial sums of 16 products (two 8-value groups) before the fp32 conversion; `0` restores 8, the 0.6.2 numbers bit for bit. See below |
-| `SOLO_MVS_R` | `0` | (0.7.0) with `SOLO_LS_MVS`: force 1, 2 or 4 matrix rows per warp (4 only up to 8 columns), for tests; `0` chooses by column count and matrix height |
-| `SOLO_ATTN_S`, `SOLO_GDN2` | `1` | sparse prompt attention and the two-kernel prompt GDN; `0` restores the older kernels |
-| `SOLO_GN_L`, `SOLO_GN_D64`, `SOLO_GN_D128`, `SOLO_GN_Q128`, `SOLO_GN_KSD`, `SOLO_D2L` | `1` | newer prompt GEMM kernels, tile sizes and weight layouts; `0` turns each off |
-| `SOLO_ETINY` | `8` | a separate GEMM for expert tiles of at most this many tokens; `0` turns it off |
-| `SOLO_ATTN_CELLS` | `80` | selected cells per block in the decode attention (see [[Numerics]]); `0` splits the work by position, as before |
-| `SOLO_IDX_T`, `SOLO_GDN4`, `SOLO_HC_TAIL`, `SOLO_MTP_KV` | `1` | the newer indexer, decode GDN, decode hc chain and MTP catch-up; `0` restores the older ones |
+| `NEO_BATCH` | unset | prompt tokens per forward call, same as `--batch`; unset chooses 2048, 1024 or 512 (see [[Memory and the n-gram table]]) |
+| `NEO_LOOP_GUARD` | `nudge` | server default for the loop guard; see [[Loop guard]] |
+| `NEO_LOOP_ESCALATE` | `8192` | with `nudge`: end the reasoning if a loop goes on this many tokens after detection (0: never) |
+| `NEO_DRAFT_SET` | `engine/data/draft_set_qwen4.txt` | the MTP draft vocabulary: the 64K tokens the model generates most (`bench/draft_corpus.py`, `bench/draft_set.py`); empty means token ids 0..65535 |
+| `NEO_NGRAM` | `ram` | `ssd`: the n-gram table stays on the drive and its rows are read as needed; `./neo` sets it from `ngram` |
+| `NEO_NGRAM_WARM` | `1` | with `NEO_NGRAM=ram`: page the table and token embedding into the page cache in the background at load; `./neo` sets it from `ngram_warm` |
+| `NEO_CALIBRATE` | `1` | measure draft costs at load; `0` uses fixed costs, for repeatable drafting in A/B tests of outputs |
+| `NEO_GEMM_H2` | `1` | half2 prompt GEMM (see [[Numerics]]); `0` restores the fp32 GEMM |
+| `NEO_GEMM_N` | `1` | the k_gemmN family of prompt GEMMs; `0` restores the earlier half2 kernel |
+| `NEO_HALF2` | `1` | half2 for verify windows of 2-16 tokens; `0` restores fp32 |
+| `NEO_LS_MVS` | `1` | (0.7.0) verify windows of 2-16 tokens on the lane-sliced matrices: activations staged in shared memory, 16 columns in one pass. The same results as `0`, the earlier kernels in parts of 8 |
+| `NEO_MVS_H16` | `1` | (0.7.0) with `NEO_LS_MVS`: fp16 partial sums of 16 products (two 8-value groups) before the fp32 conversion; `0` restores 8, the 0.6.2 numbers bit for bit. See below |
+| `NEO_MVS_R` | `0` | (0.7.0) with `NEO_LS_MVS`: force 1, 2 or 4 matrix rows per warp (4 only up to 8 columns), for tests; `0` chooses by column count and matrix height |
+| `NEO_HC_TAIL_MAX` | `16` | (0.8.0) drafting windows of up to this many tokens run the hc chain in the persistent fp32 kernel; `8` is 0.7.0's limit (windows of 9-16 then took the three-launch path). See [[Numerics]] |
+| `NEO_MVS_9` | `1` | (0.8.0) windows of 9 tokens in one 9-column pass on the lane-sliced matrices (half2 for all 9, like 10-16); `0` is 0.7.0's 8 columns plus the 9th on the single-column fp32 kernel. **`NEO_HC_TAIL_MAX=8 NEO_MVS_9=0` together give 0.7.0's decode arithmetic bit for bit** |
+| `NEO_COMBINE4`, `NEO_ATTN_PF`, `NEO_ROW1`, `NEO_UP_EV`, `NEO_MTP_ROWS` | `1` | (0.8.0) prompt-path changes that give the same bits: the expert combine with four values per thread, the next K/V tile of sparse prompt attention requested before the current one is used, one-row F32 matrices without the tiled GEMM, rows gathered while the MTP catch-up runs and reused by it; `0` turns each off |
+| `NEO_ARITH_PROBE` | `1` | (0.8.0) the arithmetic probe at load, about 1 s per card (see [[Long conversations]]); `0` skips it, and then no stored conversation is continued |
+| `NEO_ATTN_S`, `NEO_GDN2` | `1` | sparse prompt attention and the two-kernel prompt GDN; `0` restores the older kernels |
+| `NEO_GN_L`, `NEO_GN_D64`, `NEO_GN_D128`, `NEO_GN_Q128`, `NEO_GN_KSD`, `NEO_D2L` | `1` | newer prompt GEMM kernels, tile sizes and weight layouts; `0` turns each off |
+| `NEO_ETINY` | `8` | a separate GEMM for expert tiles of at most this many tokens; `0` turns it off |
+| `NEO_ATTN_CELLS` | `80` | selected cells per block in the decode attention (see [[Numerics]]); `0` splits the work by position, as before |
+| `NEO_IDX_T`, `NEO_GDN4`, `NEO_HC_TAIL`, `NEO_MTP_KV` | `1` | the newer indexer, decode GDN, decode hc chain and MTP catch-up; `0` restores the older ones |
 | `NEO_GPUS` | unset | the cards for `server/run_unity.sh` when `--gpus` is not given; `./neo` sets it |
 | `NEO_POOL_DEBUG` | unset | `1` logs every routing decision and handover to the server log |
-| `SOLO_VISION_MAX_TOKENS` | `480` | the most tokens one image becomes; `./neo` sets it from `image_max_tokens` (see [[Images]]) |
-| `SOLO_VISION_MAX_PIXELS` | `50000000` | the largest image accepted, in pixels |
-| `SOLO_VIS_THREADS` | physical cores | threads of the image encoder; `./neo` sets it from `image_threads` when that is not `auto` |
-| `SOLO_VIS_ISA` | unset | `avx2` or `scalar`: a lower instruction set for the image encoder than the CPU has, for comparisons |
-| `SOLO_VIS_PROF` | unset | `1`: the image encoder's time per part (matmuls, attention, the rest) in the server log |
+| `NEO_VISION_MAX_TOKENS` | `480` | the most tokens one image becomes; `./neo` sets it from `image_max_tokens` (see [[Images]]) |
+| `NEO_VISION_MAX_PIXELS` | `50000000` | the largest image accepted, in pixels |
+| `NEO_VIS_THREADS` | physical cores | threads of the image encoder; `./neo` sets it from `image_threads` when that is not `auto` |
+| `NEO_VIS_ISA` | unset | `avx2` or `scalar`: a lower instruction set for the image encoder than the CPU has, for comparisons |
+| `NEO_VIS_PROF` | unset | `1`: the image encoder's time per part (matmuls, attention, the rest) in the server log |
 
-`engine/build/solo_cli` runs the engine without the server (prompt logits, greedy generation, timing, perplexity).
+`engine/build/neo_cli` runs the engine without the server (prompt logits, greedy generation, timing, perplexity).
 
-### `SOLO_MVS_H16`
+### `NEO_MVS_H16`
 
-0.7.0's faster decode comes from the drafting windows' new kernel (`SOLO_LS_MVS`) and its 16-product fp16 partial sums
-(`SOLO_MVS_H16`). The partial sums are a numeric change, taken after quality gates: full-text perplexity on Vim's
+0.7.0's faster decode comes from the drafting windows' new kernel (`NEO_LS_MVS`) and its 16-product fp16 partial sums
+(`NEO_MVS_H16`). The partial sums are a numeric change, taken after quality gates: full-text perplexity on Vim's
 `version9.txt` is 3.3832 one token at a time, 3.3797 in 4-token drafting windows with H16, and 3.3825 with
-`SOLO_MVS_H16=0` (ggml-cuda source: 2.2020, 2.1993, 2.2007); needles 3/3. `SOLO_MVS_H16=0` gives 0.6.2's arithmetic bit for
-bit. Like every `SOLO_*` switch that changes results, it is part of the fingerprint
+`NEO_MVS_H16=0` (ggml-cuda source: 2.2020, 2.1993, 2.2007); needles 3/3. `NEO_MVS_H16=0` gives 0.6.2's arithmetic bit for
+bit. Like every `NEO_*` switch that changes results, it is part of the fingerprint
 of stored conversations: a server started with it does not continue conversations stored without it, and the other way
 round (see [[Long conversations]]). Details: [[Numerics]].

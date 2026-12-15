@@ -61,7 +61,7 @@ cd /path/to/models
 ln -s ngram/Qwen4-35B-A3B-ngram-BF16.gguf Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf
 ```
 
-`engine/build/solo_cli` runs the engine without the server (prompt logits, greedy generation, timing, perplexity).
+`engine/build/neo_cli` runs the engine without the server (prompt logits, greedy generation, timing, perplexity).
 
 ## Tests
 

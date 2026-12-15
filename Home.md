@@ -5,6 +5,11 @@ from scratch for `sm_60` and for this model's GGUF; it does not link ggml or lla
 quantized block layouts). Every weight the GPU multiplies sits in VRAM, and it serves OpenAI and Anthropic API requests with tool
 calls for agents.
 
+**New in 0.8.0:** drafting windows of 9 to 16 tokens are faster (a code edit at temperature 1.0: +7%), a
+conversation branched far back resumes from what it shares, contexts up to 1M, "Check for updates" on the web page, and the switches are called `NEO_*` (the old `SOLO_*` names work until
+0.10.0; [[Configuration]]). Conversations stored on the drive by 0.7.0 are read again, not continued
+([[Long conversations]]).
+
 **New in 0.7.0:** 7 to 9% faster decode on one card (drafting windows run in a new kernel), 322 tokens/s summed on
 three cards ([[Performance]]), Anthropic's Messages API, constrained output (JSON schema, regex, grammar and strict
 tools), log-probabilities, and a Prometheus `GET /metrics` ([[API]]). Conversations stored on the drive by 0.6.2 are read
@@ -71,5 +76,5 @@ and the place to start.
 
 ## Version
 
-This wiki describes **0.7.0**. Each release has its own notes on the
+This wiki describes **0.8.0**. Each release has its own notes on the
 [releases page](https://github.com/JahadTK/Project-Neo/releases); the changelog is in the repository.

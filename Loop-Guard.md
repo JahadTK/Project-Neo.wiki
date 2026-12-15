@@ -15,8 +15,8 @@ Zero detections on 36 normal answers x 3 setups, long 14-40K-token reasoning, an
 ## Modes
 
 Per request: `"loop_guard": "mode"`, or an object with `mode`, `escalate` and detector fields (`span`, `min_rep`, `window`,
-`mult`, `base`, `allowed`, `decay`). Server default `--loop-guard nudge --loop-escalate 8192` (env `SOLO_LOOP_GUARD`,
-`SOLO_LOOP_ESCALATE`).
+`mult`, `base`, `allowed`, `decay`). Server default `--loop-guard nudge --loop-escalate 8192` (env `NEO_LOOP_GUARD`,
+`NEO_LOOP_ESCALATE`).
 
 | mode | what it does |
 | --- | --- |
@@ -30,7 +30,7 @@ Per request: `"loop_guard": "mode"`, or an object with `mode`, `escalate` and de
 
 The guard state is computed from the token history at every position, verify rows included, so a draft window gets the
 same penalties as one-token decoding. With no detection the output is **byte-identical to `off`** (36/36 answers,
-`SOLO_CALIBRATE=0` for repeatable drafting).
+`NEO_CALIBRATE=0` for repeatable drafting).
 
 ## When to turn it off
 

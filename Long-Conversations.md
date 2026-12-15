@@ -39,6 +39,12 @@ When a request belongs to another conversation, the current one is **set aside i
 reading it again: coming back to 105K tokens takes about half a second instead of two minutes. Conversations with the same
 long system prompt share it. One answer is still written at a time per card.
 
+A prompt that leaves the conversation far back (an earlier message edited or regenerated, or a second question over the
+same long document) continues from the last state snapshot before the point where it differs; snapshots are kept every
+32K tokens. Since 0.8.0 this also works when that point is 4,096 tokens or more before the conversation's end: a
+40K-token document asked a second question over its first 35.3K tokens reads 2,512 tokens (3.1 s) instead of all 35,280
+(39 s), with the same answer as a fresh server.
+
 - `conversations_ram`: how much memory they may take, in GB. `auto` (default) is half of what is left next to the n-gram
   table and the system; `0` turns it off. The one unused for longest goes first, on any card (since 0.8.0; before, a card
   short of memory gave up its own conversations first, however recent).
@@ -62,19 +68,25 @@ is fine; a hard disk was not measured.
 
 A stored conversation holds state that depends on the engine's arithmetic: its K/V rows, index keys and recurrent state.
 Each file carries a fingerprint of everything those bits depend on: the model file, the engine's arithmetic, the batch, and
-the engine switches that change results (`SOLO_*`; not those that only say where things are kept or how much
+the engine switches that change results (`NEO_*`; not those that only say where things are kept or how much
 is logged). A file whose fingerprint does not match is not continued: the conversation is read again when it comes back.
 Such files stay on the drive and are ignored (the log says how many at the start), and they are the first to be deleted
 when space is needed.
 
-The arithmetic is measured, not numbered by hand (since 0.8.0): at load, each card runs a fixed 304-token input through
-the paths that write what is stored and hashes the K/V rows, index keys and recurrent state it leaves (under a second). Any
+The arithmetic is measured, not numbered by hand (since 0.8.0): at load, each card runs a fixed 340-token input through
+the paths that write what is stored (a prompt chunk, single tokens, and drafting windows of 4, 9, 12 and 15 tokens) and
+hashes the K/V rows, index keys and recurrent state it leaves (about a second; `NEO_ARITH_PROBE=0` skips it, and then
+nothing stored is continued). Any
 change of the engine that alters a stored bit changes that hash, so the conversations an earlier version stored are read
 again, and a version that leaves every bit alone keeps them.
 
+- **0.8.0** changed the arithmetic of drafting windows of 9 to 16 tokens (see [[Numerics]]), so **conversations stored by
+  0.7.0 are read again, not continued**; so are those stored with the default by a server started with
+  `NEO_HC_TAIL_MAX=8 NEO_MVS_9=0`, and the other way round. Checked: 0.7.0's conversation read again by 0.8.0, 0.8.0's
+  continued after a restart (21 new tokens read instead of 4,878).
 - **0.7.0** changed the arithmetic of drafting windows (16-product fp16 partial sums, see [[Numerics]]), so
   **conversations stored by 0.6.2 are read again, not continued**. The same goes for a server started with
-  `SOLO_MVS_H16=0` and files stored with the default, and the other way round.
+  `NEO_MVS_H16=0` and files stored with the default, and the other way round.
 - A conversation stored by one model file (ISTA or Swift) is never continued by the other.
 
 ## What it costs

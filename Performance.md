@@ -3,6 +3,30 @@
 All numbers are from Tesla P100-PCIE-16GB cards at stock clocks (1328 MHz, 175 W limit), tokens per second, unless stated
 otherwise.
 
+## 0.8.0 against 0.7.0, one card
+
+Four runs each, 0.7.0 and 0.8.0 alternating on one card, a fresh server per run, prompt reading measured first and the
+clocks logged (about 1,290 MHz for both):
+
+| test | 0.7.0 | 0.8.0 | change |
+| --- | ---: | ---: | ---: |
+| a code edit at temperature 1.0 (607 tokens, long n-gram drafts) | 171.7 | 183.8 | +7.1% |
+| the same edit, greedy | 192.1 | 201.8 | +5.1% |
+| decode, fresh text (`bench.py`) | 108.6 | 109.5 | +0.8%, within noise |
+| decode after a 16.9K-token prompt | 109.4 | 110.4 | +0.9%, within noise |
+| drafting tasks, at the start of the context | 119.2 | 120.3 | +0.9%, within noise |
+| drafting tasks, at ~15K tokens | 104.9 | 104.3 | -0.5%, within noise |
+| prompt reading, 4K / 15K / 64K tokens | 888 / 891 / 891 | 896 / 893 / 893 | within noise |
+
+Prompt reading: the means of runs 2 to 4 of each; 0.7.0's first run, on a card still cold and at a higher clock (1,309
+MHz against about 1,280), read at 911 / 918 / 912.
+
+Where it comes from: drafting windows of 9 to 16 tokens run their hc chain in the persistent fp32 kernel that shorter
+windows use, and a window of 9 takes its columns in one pass (`NEO_HC_TAIL_MAX`, `NEO_MVS_9`). A step of 9 tokens takes
+43.3 ms instead of 50.3, 12 tokens 52.6 instead of 58.9, 16 tokens 71.4 instead of 74.9 (depth 1K). Windows that long are
+drafted mostly where the answer repeats what the conversation holds, as in code edits; other text rarely drafts past 8 and
+writes at 0.7.0's speed. The gates, and the switches for 0.7.0's arithmetic: [[Numerics]].
+
 ## 0.7.0 against 0.6.2, one card
 
 Three runs each:
@@ -18,19 +42,21 @@ Three runs each:
 Where it comes from: the verify windows of drafting (2 to 16 tokens) run on the lane-sliced matrices in a new kernel,
 `k_ls_mvs`, that stages the activations in shared memory and takes all of a window's columns in one pass, with fp16
 partial sums of 16 products (H16) instead of 8. Single-token decode and prompt reading are not changed. The quality
-gates, and `SOLO_MVS_H16=0` for 0.6.2's arithmetic: [[Numerics]].
+gates, and `NEO_MVS_H16=0` for 0.6.2's arithmetic: [[Numerics]].
 
 ## Several cards
 
-N identical conversations at once, one per card, 64K context, greedy (`bench/cards.py`), two runs each. Each cell is the
-decode rate of each conversation / the sum of the decode rates:
+N identical conversations at once, one per card, 64K context, greedy (`bench/cards.py`), 0.8.0, two runs each. Each
+cell is the decode rate of each conversation / the sum of the decode rates:
 
 | answer | 1 card | 2 cards | 3 cards |
 | --- | --- | --- | --- |
-| fresh text, 300 tokens | 108.2 / 108.0 | 108.1 / 215.9 | 107.6 / 322.0 (2.98x) |
-| a long answer, 2,048 tokens | 99.3 / 99.3 | 98.0 / 195.9 | 97.9 / 293.7 |
+| fresh text, 300 tokens | 108.5 / 108.4 | 108.9 / 217.4 | 108.1 / 323.6 (2.99x) |
+| a long answer, 2,048 tokens | 97.9 / 97.9 | 99.4 / 198.8 | 98.2 / 294.5 |
 
-Long answers gain less from 0.7.0 (4 to 5.5%) than fresh text (7 to 8%).
+0.7.0's, the same way: fresh text 108.5 / 108.3, 108.6 / 216.7 and 108.5 / 324.4 on 1, 2 and 3 cards; long answers 98.7 / 98.7, 98.6 / 197.2 and 99.3 / 298.0. The chart below shows 0.7.0's figures.
+
+Long answers gained less from 0.7.0 (4 to 5.5%) than fresh text (7 to 8%).
 
 - **decode rate** is what one answer is written at: the tokens it generated divided by the time spent generating them,
   measured per request by the server. Prompt reading is not in it. It is the same on one card and on three, because a

@@ -80,7 +80,8 @@ sudo ./neo hardware disable           # everything back as it was before the hel
 
 `enable` installs the helper as a system service. Nothing changes on the computer until you change something on the page,
 and saved settings are applied at boot only if you tick that on the page. With `--dry-run` the helper reads everything and
-changes nothing. `disable` removes it; the saved settings stay in `/etc/neo/hardware.json`.
+changes nothing. `disable` removes it; the saved settings stay in `/etc/neo/hardware.json` with "apply at boot" turned
+off (since 0.8.0), so nothing of them is applied, also if the helper is enabled again, until you tick it on the page.
 
 When the helper stops (and so with `disable`), everything it can change goes back to what it was before it first changed
 anything: the fans to the board's own curves, and the cards' clocks, power limits and persistence mode and the

@@ -56,7 +56,7 @@ the latest requests, and has the settings. It works on a phone. See [[Web page]]
 
 ```bash
 sudo ./neo hardware enable            # --dry-run: try the page, change nothing
-sudo ./neo hardware disable           # fans back to the board, cards to stock clocks
+sudo ./neo hardware disable           # everything back as it was before the helper
 ./neo hardware status                 # is the helper running
 ```
 

@@ -4,12 +4,12 @@
 
 | path | what |
 | --- | --- |
-| `engine/src/` | the engine: GGUF loader, kernels, forward pass, drafting, sampling, C API (`libsolo_api.so`) |
-| `engine/tests/`, `engine/tools/` | kernel tests and microbenchmarks; `solo_cli`; `ref_llama` and `cmp_logits.py` for comparing with llama.cpp |
+| `engine/src/` | the engine: GGUF loader, kernels, forward pass, drafting, sampling, C API (`libneo.so`) |
+| `engine/tests/`, `engine/tools/` | kernel tests and microbenchmarks; `neo_cli`; `ref_llama` and `cmp_logits.py` for comparing with llama.cpp |
 | `engine/third_party/ggml/` | ggml's `ggml-common.h` (block layouts and grid tables), MIT |
 | `engine/data/` | the MTP draft vocabulary |
 | `neo`, `setup/` | the `./neo` command: setup, start and stop, doctor, update |
-| `server/` | the server: `solo_server.py` (the HTTP side and the request path), `multi_gpu_server.py` (several cards), `pool.py` (routing and handover), `images.py` (image input), `anthropic_api.py`, `constrain.py`, `logprobs.py` and `metrics.py` (0.7.0), its tests, and `run.sh` and `run_unity.sh` |
+| `server/` | the server: `neo_server.py` (the HTTP side and the request path), `multi_gpu_server.py` (several cards), `pool.py` (routing and handover), `images.py` (image input), `anthropic_api.py`, `constrain.py`, `logprobs.py` and `metrics.py` (0.7.0), its tests, and `run.sh` and `run_unity.sh` |
 | `server/web/`, `server/monitor.py` | the web page and what it reads (`telemetry.py`: cards, processor, memory, drives) |
 | `server/neo_hardware.py` | the Hardware tab's root helper (`sudo ./neo hardware enable`) |
 | `release/` | how the ready-made engine is built and packed, and its notice |
@@ -35,7 +35,8 @@
 | the engine | the targets in `engine/tests/`, built by CMake (among them `test_logprobs` against a CPU reference, `test_sample`, and `path_kl` for perplexity and KL of a forward path) |
 
 On GitHub, every push and pull request runs the tests that need no card (`.github/workflows/tests.yml`): setup, the pool,
-tool calls, images, the Anthropic API, the update check, constrained output against the model's real tokenizer (its first
+tool calls, images, the Anthropic API, the update check, the `NEO_*` names (`server/tests/test_env_names.py`:
+the old `SOLO_*` names honoured, the fingerprint's list of names that are not the engine's complete), constrained output against the model's real tokenizer (its first
 11 MB from Hugging Face, no weights) with a CPU-only build of the constraint code, and the release engine built from the
 pinned toolchain. `.github/ci/run.sh python|constrain|engine|pin` runs the same steps by hand.
 

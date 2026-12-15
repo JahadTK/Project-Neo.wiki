@@ -58,7 +58,7 @@ The model's token embedding (BF16, 1 GB) also stays in system memory, memory-map
 ## VRAM and context size
 
 The default is a 64K context (65,536 tokens), with prompts read 2,048 tokens at a time (the batch). All GPU memory is
-reserved while the server starts, before it reports ready (`solo: ready: all VRAM reserved, ...` in its log). Nothing
+reserved while the server starts, before it reports ready (`neo: ready: all VRAM reserved, ...` in its log). Nothing
 more is allocated after that, so a running server cannot run out of VRAM. On a P100 with nothing else on the card, 425 MiB
 stay free at 64K and about 160 MiB at 768K.
 
@@ -68,7 +68,7 @@ stay free at 64K and about 160 MiB at 768K.
   keeps everything on the card, checked up to 94K tokens, and at 257K between two very different amounts on the card.
 - **The batch** is chosen at startup: 2,048 if it fits, else 1,024, else 512, with a line in the log saying why. Prompts
   read about 5% slower at 1,024 and about 20% slower at 512; writing speed is about the same.
-- **`--batch N` or `SOLO_BATCH=N`** (the `batch` setting) is taken as given. If it does not fit, the server stops with a
+- **`--batch N` or `NEO_BATCH=N`** (the `batch` setting) is taken as given. If it does not fit, the server stops with a
   message that names a batch or a context that would.
 - **At the context limit:** a prompt that is too long gets HTTP 400 (`context_length_exceeded`), also for streamed
   requests. An answer that reaches the end of the context stops with `finish_reason: "length"`. The last 20 positions are

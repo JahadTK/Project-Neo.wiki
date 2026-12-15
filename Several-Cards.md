@@ -22,13 +22,13 @@ several-card server, also on one card, with the cards numbered as `nvidia-smi` n
 
 ## What it gives you
 
-N identical conversations at once, one per card, 64K context, greedy (`bench/cards.py`), 0.7.0, two runs each. Each cell
+N identical conversations at once, one per card, 64K context, greedy (`bench/cards.py`), 0.8.0, two runs each. Each cell
 is the decode rate of each conversation / the sum of the decode rates, in tokens/s:
 
 | answer | 1 card | 2 cards | 3 cards |
 | --- | --- | --- | --- |
-| fresh text, 300 tokens | 108.2 / 108.0 | 108.1 / 215.9 | 107.6 / 322.0 (2.98x) |
-| a long answer, 2,048 tokens | 99.3 / 99.3 | 98.0 / 195.9 | 97.9 / 293.7 |
+| fresh text, 300 tokens | 108.5 / 108.4 | 108.9 / 217.4 | 108.1 / 323.6 (2.99x) |
+| a long answer, 2,048 tokens | 97.9 / 97.9 | 99.4 / 198.8 | 98.2 / 294.5 |
 
 What the two figures mean, and what is left out of both:
 
@@ -75,6 +75,20 @@ The move itself, from `/stats`, with a 768K context on two cards.
 
 The answer is the same as if the conversation had never moved. If it cannot be handed over (it was evicted, or too little of
 it matches), the new card reads the prompt again: correct, just slower.
+
+### Which conversation goes when memory is short
+
+All cards share one memory budget for conversations that are set aside. When it runs out, the one used longest ago goes
+first, whichever card it is on: to the drive if storage is on, else it is dropped and read again when it comes back. A
+conversation counts as used when it last read a prompt or wrote a token. Since 0.8.0 that holds across cards; before, a
+card first gave up its own conversations, however recent. Each one is logged as it goes, for example:
+
+```
+neo: evicted: parked conversation of 5096 tokens, last used 33.03 s ago, card 2, by the pre-prefill check: to the drive (memory 1.03 GB used, 0.00 GB being written, budget 1.30 GB)
+```
+
+Measured on two cards with a small budget (`bench/evict_cards.py`, four seeded runs each way): 93 of 93 with storage on
+and 84 of 84 without were the one used longest ago.
 
 ## How it works
 

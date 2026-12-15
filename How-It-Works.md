@@ -5,7 +5,7 @@ OpenAI and Anthropic APIs and, with several cards, decides which card serves eac
 
 ## The engine
 
-`engine/src/`, built into `libsolo_api.so` and called from Python through a small C API.
+`engine/src/`, built into `libneo.so` and called from Python through a small C API.
 
 - **Written for `sm_60` and this model's GGUF.** It does not link ggml or llama.cpp; one ggml header is borrowed for the
   quantized block layouts (see [[Credits and licences]]).
@@ -33,7 +33,7 @@ OpenAI and Anthropic APIs and, with several cards, decides which card serves eac
 
 | file | what |
 | --- | --- |
-| `server/solo_server.py` | the HTTP side, the tokenizer, the request path; one card |
+| `server/neo_server.py` | the HTTP side, the tokenizer, the request path; one card |
 | `server/multi_gpu_server.py` | the same server for several cards |
 | `server/pool.py` | routing and conversation handover between cards |
 | `server/serving.py` | the queue, clients that leave, streams that stay alive |
