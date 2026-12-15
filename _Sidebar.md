@@ -12,6 +12,8 @@
 **Using it**
 
 - [[OpenAI API]]
+- [[Web page]]
+- [[Images]]
 - [[Several cards]]
 - [[Long conversations]]
 - [[Memory and the n-gram table]]

@@ -1,7 +1,8 @@
 # Installation
 
 Project Neo installs into its own folder and needs no administrator rights. Setup never uses `sudo` and installs nothing
-outside the folder, except the models if you choose another place for them.
+outside the folder, except the models if you choose another place for them. Only the [[Web page]]'s optional hardware
+helper needs `sudo` (`sudo ./neo hardware enable`), and only if you want it.
 
 ## What you need
 
@@ -32,10 +33,12 @@ Setup asks a few questions and does the rest:
 3. **where the models are**, or where they should go;
 4. **the context size** (64K by default, up to 768K);
 5. **the port** (8094 by default);
-6. **this computer only, or the whole network** (the network needs an API key).
+6. **this computer only, or the whole network** (an API key is advised for the network; setup offers a random one);
+7. **image input** (PNG and JPEG in chat messages, off by default): it needs the image projector, a 0.9 GB download, and
+   about 2 GB of memory; text answers are the same either way. See [[Images]].
 
 Then it downloads the ready-made engine (26 MB), the server's Python packages and the model (56.5 GB, or whatever part of
-it you do not have yet), checks everything, starts the server and tests it. **No compiler and no CUDA toolkit are
+it you do not have yet, plus the image projector if you turned images on), checks everything, starts the server and tests it. **No compiler and no CUDA toolkit are
 needed.** If it is interrupted, run it again and it continues.
 
 ## Two model files
@@ -60,7 +63,15 @@ on this engine: [[Performance]].
 ./neo chat                       # a small chat in the terminal
 ```
 
-or point any OpenAI-compatible program at `http://127.0.0.1:8094/v1`. See [[OpenAI API]].
+or point any OpenAI-compatible program at `http://127.0.0.1:8094/v1`. See [[OpenAI API]]. The same address without
+`/v1`, `http://127.0.0.1:8094/`, opens the [[Web page]] in a browser.
+
+## Network access
+
+By default the server listens on this computer only. Open to the network, an API key is advised
+(`Authorization: Bearer KEY`). Since 0.6.0 a server open to the network **without** a key is allowed instead of refused:
+`./neo start`, `./neo status` and the web page warn that anyone on the network can use it, and setup keeps that choice
+when it is run again. The connection is not encrypted; use it in networks you trust, or behind a proxy with TLS.
 
 ## Options for scripts
 
@@ -83,6 +94,7 @@ Every question has an option, so setup can run unattended:
 | `--port PORT` | the port the server listens on |
 | `--local` / `--network` | who can reach the server |
 | `--api-key KEY` | the key clients must send |
+| `--images on\|off` | image input; `on` downloads the 0.9 GB image projector (default off) |
 | `--find` | search all drives for the model files first (can take minutes) |
 | `--no-download` | stop if a model file is missing instead of downloading it |
 | `--skip-verify` | do not re-check the SHA-256 of model files that are already there |
@@ -115,6 +127,16 @@ shows what is new and asks. The new version is downloaded, checked and **tested 
 replaced**; if it fails, the installed version stays and is started again. Models and settings are kept (a setup from
 before 0.5.1 keeps the ISTA file).
 `./neo update --rollback` goes back to the version before. Project Neo never looks for updates by itself.
+
+**From 0.5.1,** run this once first, in your Project-Neo folder:
+
+```bash
+echo '* -text' >> .git/info/attributes
+```
+
+0.5.1 stored five files with Windows line endings while asking git for Linux ones, so its `./neo update` finds them
+"changed by hand" and stops. Nobody changed them; this line tells git to compare them as they are. Versions from 0.6.0
+on ignore such differences by themselves.
 
 ## Uninstalling
 

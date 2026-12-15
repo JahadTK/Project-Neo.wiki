@@ -1,0 +1,84 @@
+# Web page
+
+Since 0.6.0 the server serves a page at its own address. Open it in a browser: `http://127.0.0.1:8094/` on the computer
+itself, or its network address from another device if the server is open to the network. It is dark, refreshes every
+second, and works on a phone.
+
+![The web page](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-web-monitor.png)
+
+It has three tabs: **Monitor**, **Advanced** and **Hardware**.
+
+## Monitor
+
+- what the cards write now and how fast prompts were read, drafting, and parked conversations;
+- the processor, memory, the drives (how full the space for stored conversations is, and their activity) and power (cards
+  and processor, and tokens per watt-hour);
+- every card in the computer, also those Project Neo does not use;
+- the queue, the latest requests (click one for its details, or open the last 100), and a timeline of what each card did
+  over the last 1 to 60 minutes.
+
+Each panel opens a pop-up with more: every processor thread, each drive, each card's clocks, link and limits.
+
+### Load the model here
+
+A free P100 that the server does not use yet offers **"Load the model here"**. The server restarts with that card added,
+as with `./neo config gpus` (see [[Several cards]]).
+
+## Advanced
+
+The settings of `neo.conf`, each with an explanation. Some apply at once; a setting marked *restart* waits for **"Apply
+and restart"**. Which is which: [[Configuration]].
+
+More engine options (drafting, the loop guard, prompt reading, image limits, the model name apps see) are under **"More
+engine options"**. The server's log is at the bottom.
+
+### Restarting
+
+If no answer is being written and no conversation is parked, the server restarts at once. Otherwise the page asks first:
+
+- **restart after the answers** in progress are finished (new requests are turned away until it is back), or **now**
+  (the answers in progress stop);
+- whether to **store the parked conversations on the drive**, so they continue afterwards without being read again (those
+  of 2,048 tokens or more). With storing on the drive off, parked conversations are lost by the restart and read again
+  when they come back.
+
+The page reconnects by itself when the server is back. A server that was not started by `./neo` can save settings from the
+page, but not restart; restart it yourself.
+
+## Hardware
+
+- the cards' power limit, clock cap and low idle clocks;
+- the processor's boost, governor and power limit;
+- each fan on the board: its own curve, a fixed speed, or a curve you drag on a temperature you choose, with full speed
+  above a temperature as a safety.
+
+Changes apply at once and last until the computer restarts; **"Save for boot"** keeps them.
+
+### The helper
+
+The Hardware tab needs a small helper that runs as the administrator. It is **off until you install it**:
+
+```bash
+sudo ./neo hardware enable            # --dry-run: try the page, change nothing
+sudo ./neo hardware disable           # fans back to the board, cards to stock clocks
+./neo hardware status                 # is it running
+```
+
+`enable` installs the helper as a system service. Nothing changes on the computer until you change something on the page,
+and saved settings are applied at boot only if you tick that on the page. With `--dry-run` the helper reads everything and
+changes nothing. `disable` removes it; the saved settings stay in `/etc/neo/hardware.json`.
+
+Other tools that set fans or clocks (fancontrol, CoolerControl) would fight with the helper. `enable` says so if it finds
+one and asks before it goes on; `status` names them too.
+
+## The API key
+
+With an API key set, the page asks for it before it shows anything. **"Remember it on this device"** keeps it in that
+browser.
+
+A server open to the network without a key is allowed; the page and `./neo start` warn about it, because anyone on the
+network can then use it.
+
+## For programs
+
+The page's data is at `GET /neo/stats` (and `/neo/settings`, `/neo/log`), with the same key as the API.

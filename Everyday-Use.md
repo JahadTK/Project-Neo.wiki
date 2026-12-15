@@ -15,29 +15,54 @@
 | `./neo config` | shows the settings; `./neo config context 768K` changes one |
 | `./neo setup` | asks the questions again, for example to change the cards or the models folder |
 | `./neo config variant swift` | the other model file (`ista` or `swift`); only its 15.5 GB are downloaded if it is not there |
+| `./neo config images on` | image input: finds or downloads the 0.9 GB image projector, after asking; `off` turns it off again (see [[Images]]) |
 | `./neo update` | gets the newest version (see [[Installation]]) |
 | `./neo service on\|off` | starts the server automatically with the computer (off by default) |
+| `http://127.0.0.1:8094/` | the web page: the server's own address in a browser (see [[Web page]]) |
+| `sudo ./neo hardware enable` | the web page's Hardware tab: power limits, clocks and fans (`disable`, `status`; off by default) |
 | `./neo uninstall` | removes what setup made |
 
 ## What `status` tells you
 
 ```
-Project Neo 0.5.1
+Project Neo 0.6.0
   address   http://127.0.0.1:8094/v1
   state     ready, up 2 minutes, 0 working, 0 waiting
   model     Qwen4-35B-A3B, GSQ-RCO (ISTA-DASLab) (variant ista)
   models    /data/models; n-gram table in memory
   context   65536 tokens, prompts read 2048 at a time
+  images    on, PNG and JPEG
   card 0    Tesla P100-PCIE-16GB, 436 MiB free, 12 requests
   card 1    Tesla P100-PCIE-16GB, 436 MiB free, 9 requests, 1 conversation taken over
   together  2 cards, one port; 7 conversations known
-  process   12345, version 0.5.1
+  process   12345, version 0.6.0
 ```
 
 With one card the line reads `card` instead of `card N`, and there is no `together` line. The per-card counts are requests
 served and conversations taken over or handed on; see [[Several cards]].
 
+The `images` line says what the running server does; if `neo.conf` has changed since, it says so. With image input off
+it reads `off (./neo config images on: 0.9 GB download, about 2 GB of memory)`.
+
 If the code has changed since the server started, `status` says so and `./neo restart` picks it up.
+
+## The web page
+
+The server's own address in a browser, without `/v1`: `http://127.0.0.1:8094/` on the computer itself, or its network
+address from another device if the server is open to the network. It shows the cards, speed, memory, drives, power and
+the latest requests, and has the settings. It works on a phone. See [[Web page]].
+
+## Hardware
+
+```bash
+sudo ./neo hardware enable            # --dry-run: try the page, change nothing
+sudo ./neo hardware disable           # fans back to the board, cards to stock clocks
+./neo hardware status                 # is the helper running
+```
+
+These install or remove the small helper behind the web page's Hardware tab (power limits, clocks and fans). It runs as
+the administrator and is off until you install it. Other tools that set fans or clocks (fancontrol, CoolerControl) would
+fight with it; `enable` says so if it finds one. See [[Web page]].
 
 ## Starting after a reboot
 
@@ -52,7 +77,8 @@ That installs a systemd **user** service, so it runs when you log in, not before
 ## Settings
 
 Settings live in `neo.conf`, a small text file next to `./neo`. Change one with `./neo config NAME VALUE` and apply it
-with `./neo restart`, or edit the file directly. Every setting is listed in [[Configuration]].
+with `./neo restart`, or edit the file directly, or use the web page's Advanced tab. Every setting is listed in
+[[Configuration]].
 
 ```bash
 ./neo config context 768K
@@ -62,7 +88,8 @@ with `./neo restart`, or edit the file directly. Every setting is listed in [[Co
 
 ## Stopping cleanly
 
-`./neo stop` sends SIGTERM. The server refuses new requests, gives the answer in progress a few seconds to finish, and
+`./neo stop` sends SIGTERM. The server refuses new requests, gives the answer in progress a few seconds to finish
+(`stop_grace` seconds, 8 by default), and
 **stores the conversations it has set aside** before it exits, so they survive a restart when
 `conversations_disk` is on. If the process does not end within 90 seconds it is killed.
 

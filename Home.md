@@ -5,6 +5,11 @@ from scratch for `sm_60` and for this model's GGUF; it does not link ggml or lla
 quantized block layouts). Every weight the GPU multiplies sits in VRAM, and it serves OpenAI-compatible requests with tool
 calls for agents.
 
+**New in 0.6.0: images and a web page.** The model reads PNG and JPEG images in chat messages; the encoder runs on the CPU
+and an image is read once per conversation ([[Images]]). The server also serves a page at its own address: live speed,
+cards, memory, drives and power, the recent requests and a timeline, the settings, and (if you turn it on) power limits,
+clocks and fan curves ([[Web page]]).
+
 ![Project Neo Unity](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-cover.png)
 
 This wiki is the long-form documentation. The [README](https://github.com/JahadTK/Project-Neo#readme) is the short version
@@ -15,7 +20,7 @@ and the place to start.
 | page | for |
 | --- | --- |
 | [[Installation]] | what you need, and `./neo setup` step by step |
-| [[Everyday use]] | start, stop, status, logs, config, service |
+| [[Everyday use]] | start, stop, status, logs, config, service, the web page's address |
 | [[Troubleshooting]] | `./neo doctor`, the common failures, and what they mean |
 | [[Configuration]] | every setting in `neo.conf`, with defaults |
 
@@ -24,6 +29,8 @@ and the place to start.
 | page | for |
 | --- | --- |
 | [[OpenAI API]] | endpoints, request fields, streaming, tool calls, reasoning |
+| [[Web page]] | Monitor, Advanced and Hardware tabs, restarts, and the hardware helper |
+| [[Images]] | PNG and JPEG input: turning it on, limits, encode times |
 | [[Several cards]] | one port, many cards, and how conversations move between them |
 | [[Long conversations]] | contexts up to 768K, and keeping several conversations at once |
 | [[Memory and the n-gram table]] | why 8 GB is enough, and RAM versus drive |
@@ -51,9 +58,10 @@ and the place to start.
 - **Not for other cards.** It is built for `sm_60` and checks for a Tesla P100 at startup. Other cards, and the 12 GB P100,
   do not work.
 - **Not for Windows, WSL or macOS.** The P100 needs a real Linux install with the proprietary NVIDIA kernel module.
-- **Not a chat web UI.** It is an API server, plus a small terminal chat (`./neo chat`).
+- **Not a chat web UI.** It is an API server, plus a small terminal chat (`./neo chat`). Its [[Web page]] watches and
+  sets up the server; it does not chat.
 
 ## Version
 
-This wiki describes **0.5.1**. Each release has its own notes on the
+This wiki describes **0.6.0**. Each release has its own notes on the
 [releases page](https://github.com/JahadTK/Project-Neo/releases); the changelog is in the repository.

@@ -37,7 +37,8 @@ long system prompt share it. One answer is still written at a time per card.
   table and the system; `0` turns it off. The one unused for longest goes first.
 - `conversations_disk`: GB on the drive for those that no longer fit; `0` (default) is off. These **survive a restart**. The
   files hold the text of your conversations, readable only by you; they are in `.neo/conversations` or
-  `conversations_folder`.
+  `conversations_folder`. With several cards they share that one place, so a stored conversation continues on whichever
+  card is free.
 
 ```bash
 ./neo config conversations_disk 50

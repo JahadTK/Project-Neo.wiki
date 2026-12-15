@@ -29,6 +29,11 @@ disconnects gives up its place.
 Sampling defaults come from the GGUF's `general.sampling.*` keys when present (otherwise temperature 1.0, top-p 1.0, top-k
 off). `usage.prompt_tokens_details.cached_tokens` says how much of the prompt did not have to be read again.
 
+## Images
+
+`image_url` parts with PNG or JPEG data URLs, when image input is on. WebP, GIF and other formats get a 400 that
+names the image. See [[Images]].
+
 ## Tool calls
 
 Work as with OpenAI: `tools` in, `tool_calls` out, streamed or not, several in one answer, arguments in the types the
@@ -56,7 +61,7 @@ tokens.
 
 ## Not supported
 
-Images, `n` above 1, `logprobs`, `response_format` (ignored).
+`n` above 1, `logprobs`, `response_format` (ignored).
 
 ## A minimal request
 

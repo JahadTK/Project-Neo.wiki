@@ -1,0 +1,102 @@
+# Images
+
+Since 0.6.0 the model reads images: **PNG and JPEG** in chat messages, several per message and per conversation. It is
+**off by default**; off, nothing of it loads and text answers are byte for byte what they were.
+
+## Turning it on
+
+Setup asks: *Image input (PNG and JPEG in chat messages)?* (`--images on|off` for scripts). Or later:
+
+```bash
+./neo config images on
+./neo restart
+```
+
+That finds or downloads the **image projector** (`mmproj-Qwen4-35B-A3B-BF16.gguf`, 0.9 GB), after asking. It comes from
+the ISTA-DASLab release at the same pinned revision as the model, and its SHA-256 is checked. `./neo config images off`
+turns it off again. `./neo status` and `./neo doctor` say whether it is on.
+
+## Sending an image
+
+OpenAI style: `image_url` parts with a base64 data URL (`data:image/png;base64,...`, or `image/jpeg`).
+
+```json
+{"messages": [{"role": "user", "content": [
+  {"type": "text", "text": "What does this chart show?"},
+  {"type": "image_url", "image_url": {"url": "data:image/png;base64,iVBORw0KGgo..."}}]}]}
+```
+
+The server fetches `http(s)` URLs only when `image_fetch` is on. It never does by default, because a server that fetches
+URLs for its clients can be made to reach addresses they cannot.
+
+## Where it runs
+
+The image encoder (447M parameters) runs on the **CPU**, inside the server. Every card keeps all its VRAM for the text
+model, and one encoder serves all the cards. It takes about **2 GB of system memory**.
+
+## Sizes
+
+Each image is resized as the model's own processor does it, to a multiple of 32 pixels, and becomes **one token per 32x32
+pixels**: a 320x240 image is 80 tokens. Larger images are scaled down, keeping their shape, to at most 480 tokens (about
+700x700 pixels), so that one encodes in seconds. `image_max_tokens` changes the cap (64 to 768): fewer reads faster, more
+keeps detail.
+
+## Encode time
+
+i9-7900X (10 cores), by image size:
+
+| image | tokens | time |
+| --- | ---: | ---: |
+| 320x240 | 80 | 0.8 s |
+| 768x576 | 432 | 5.8 s |
+| 1024x768 | 450 (scaled) | 6.1 s |
+| 1920x400 | 480 (scaled) | 6.7 s |
+
+That is with AVX-512; with AVX2 only, about 15% more (7.6 s for 480 tokens). The encoder picks the best the CPU has when it
+starts.
+
+## An image is read once
+
+An image is encoded when its part of the prompt is read, and only then. A conversation that goes on, comes back after
+another one, or moves to another card keeps its images where they were read. Recently encoded images are also kept for a
+while (`image_cache_mb`, 256 MB), so the same picture in a new conversation is not encoded again either.
+
+A conversation with images is stored, parked and handed between cards like any other.
+
+## What is refused
+
+With HTTP 400 and a message that names the image:
+
+- WebP, GIF and other formats: convert them to PNG or JPEG;
+- a file that is cut off or damaged;
+- more than 50 megapixels, a side over 32,768 pixels, or sides more than 200 times apart;
+- a file over `image_max_mb` (20 MB by default);
+- images in other than user messages.
+
+An image that cannot be read always fails the request; it is never dropped.
+
+## Settings
+
+All in `neo.conf`, with `./neo config NAME VALUE` or on the [[Web page]]'s Advanced tab. See [[Configuration]].
+
+| name | default | what | applies |
+| --- | --- | --- | --- |
+| `images` | `off` | image input on or off | restart |
+| `image_max_tokens` | `480` | the most tokens one image becomes (64 to 768); larger images are scaled down | restart |
+| `image_max_mb` | `20` | the largest image file accepted, in MB (1 to 200) | at once |
+| `image_cache_mb` | `256` | memory for recently read images, in MB, so a repeated image is not read again | restart |
+| `image_fetch` | `off` | `on` fetches images given as http(s) addresses; `off` accepts only images sent with the request | at once |
+| `image_threads` | `auto` | processor threads for reading images: `auto` (one per core) or a number | restart |
+| `projector_file` | *(empty)* | the image projector's file, if it is not next to the model | restart |
+
+## Seeing what it did
+
+When a request has images, its `timings` say what happened to them:
+
+| field | |
+| --- | --- |
+| `images` | the images in the request |
+| `images_encoded` | encoded for this request |
+| `images_cached` | taken from the recently read images |
+| `images_reused` | already read earlier in the conversation |
+| `image_encode_ms` | the time the encoder took |
