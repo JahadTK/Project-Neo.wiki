@@ -28,10 +28,10 @@ Reading 760K tokens at once takes 17 minutes. Codes hidden at four depths of a p
 of 4 times.
 
 **1M.** With a 1M context the card reads prompts 512 tokens at a time instead of 2,048 (the larger chunks do not fit next
-to the index of a 1M context), and keeps 5.4K tokens of each layer when the context is full. A prompt of 1,003,736 tokens
-was read in 36.5 minutes (458 tokens a second), the answer after it written at 31 tokens a second, and a code hidden in it
-found. A full 1M conversation takes about 18 GB of system memory besides the n-gram table (16 GB of it the conversation
-itself), so about 60 GB with the table in memory.
+to the index of a 1M context), and keeps 5.4K tokens of each layer when the context is full. A prompt of 1,003,754 tokens
+was read in 36.5 minutes (458 tokens a second), and codes hidden at four depths of it (2, 33, 66 and 97%) were found 4 out
+of 4 times. A full 1M conversation takes about 16 GB of system memory besides the n-gram table (14 GB of it the
+conversation itself), so about 58 GB with the table in memory.
 
 ## Several conversations at once
 
