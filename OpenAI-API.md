@@ -31,8 +31,8 @@ off). `usage.prompt_tokens_details.cached_tokens` says how much of the prompt di
 
 ## Images
 
-`image_url` parts with PNG or JPEG data URLs, when image input is on. WebP, GIF and other formats get a 400 that
-names the image. See [[Images]].
+`image_url` parts with PNG, JPEG or WebP data URLs, when image input is on. GIF, animated WebP and other formats get a
+400 that names the image. See [[Images]].
 
 ## Tool calls
 

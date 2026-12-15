@@ -7,6 +7,19 @@
 Each card keeps a **complete copy of the model**, so a request never spans cards: it decodes at the single-card speed, and
 the cards' decode rates add up. There is no limit in the server; use as many cards as the computer has.
 
+## Adding and taking off cards while it runs
+
+Since 0.6.1 cards are added and taken off **while the server runs**, from the [[Web page]]:
+
+- **"Load the model here"** on a free P100: the model loads there in about 15 seconds while the other cards keep writing at
+  full speed (measured: 92 tokens/s on the card already serving, against 91 alone);
+- **"Take the model off this card"** in a card's pop-up: the card first hands its conversations to the others, which
+  continue them without reading them again;
+- the **Cards** setting on the Advanced tab does either.
+
+The last card is never taken off. `gpus` in `neo.conf` follows the change. Since 0.6.1 the server always runs as the
+several-card server, also on one card, with the cards numbered as `nvidia-smi` numbers them.
+
 ## What it gives you
 
 N identical conversations at once, one per card, 64K context, greedy, the mean of two clean runs:
@@ -64,6 +77,8 @@ it matches), the new card reads the prompt again: correct, just slower.
   tokens after the system prompt, or an `X-Conversation-Id` header if the client sends one. That is only a hint: the engine
   still matches conversations by their longest common token prefix, so a wrong hint costs a handover, never a wrong answer.
 - **Requests are served in the order they arrived**, as before.
+- **The cards keep `nvidia-smi`'s numbers** inside the server (since 0.6.1; before, a list such as `1,2` was renumbered
+  to `0,1`).
 
 ## Watching it
 
@@ -76,4 +91,7 @@ it matches), the new card reads the prompt again: correct, just slower.
   is one budget for all cards (`conversations_ram`).
 - **A card that fails to load stops the start**, and the message names the card. A half-working pool would silently halve
   the throughput.
-- **One card behaves exactly as before**: the same speed and the same answers.
+- **One card runs the same server** since 0.6.1, so a second card can be added later without a restart. Text answers
+  are byte-identical to 0.6.0's.
+- **Forced tool calls** (`tool_choice` with several tools) are chosen on the card that serves the request; before 0.6.1
+  they were chosen on the first card's engine.

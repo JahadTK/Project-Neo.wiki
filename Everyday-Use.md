@@ -31,7 +31,7 @@ Project Neo 0.6.0
   model     Qwen4-35B-A3B, GSQ-RCO (ISTA-DASLab) (variant ista)
   models    /data/models; n-gram table in memory
   context   65536 tokens, prompts read 2048 at a time
-  images    on, PNG and JPEG
+  images    on, PNG, JPEG and WebP
   card 0    Tesla P100-PCIE-16GB, 436 MiB free, 12 requests
   card 1    Tesla P100-PCIE-16GB, 436 MiB free, 9 requests, 1 conversation taken over
   together  2 cards, one port; 7 conversations known

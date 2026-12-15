@@ -13,7 +13,7 @@ It has three tabs: **Monitor**, **Advanced** and **Hardware**.
 - what the cards write now and how fast prompts were read, drafting, and parked conversations;
 - the processor, memory, the drives (how full the space for stored conversations is, and their activity) and power (cards
   and processor, and tokens per watt-hour);
-- every card in the computer, also those Project Neo does not use;
+- every card in the computer, in number order: Project Neo's cards solid, the others dashed;
 - the queue, the latest requests (click one for its details, or open the last 100), and a timeline of what each card did
   over the last 1 to 60 minutes.
 
@@ -21,8 +21,17 @@ Each panel opens a pop-up with more: every processor thread, each drive, each ca
 
 ### Load the model here
 
-A free P100 that the server does not use yet offers **"Load the model here"**. The server restarts with that card added,
-as with `./neo config gpus` (see [[Several cards]]).
+A free P100 that the server does not use yet offers **"Load the model here"**. Since 0.6.1 the model loads there in about
+15 seconds while the other cards keep serving; nothing restarts.
+
+### Take the model off this card
+
+A card's pop-up has **"Take the model off this card"**. The card first hands its conversations to the other cards, which
+continue them without reading them again. The last card is never taken off, so the button is there only with two cards
+or more.
+
+The **Cards** setting on the Advanced tab does the same, one card at a time, and `gpus` in `neo.conf` follows. See
+[[Several cards]].
 
 ## Advanced
 

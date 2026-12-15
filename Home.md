@@ -5,10 +5,13 @@ from scratch for `sm_60` and for this model's GGUF; it does not link ggml or lla
 quantized block layouts). Every weight the GPU multiplies sits in VRAM, and it serves OpenAI-compatible requests with tool
 calls for agents.
 
-**New in 0.6.0: images and a web page.** The model reads PNG and JPEG images in chat messages; the encoder runs on the CPU
+**New in 0.6.0: images and a web page.** The model reads PNG, JPEG and (since 0.6.1) WebP images in chat messages; the encoder runs on the CPU
 and an image is read once per conversation ([[Images]]). The server also serves a page at its own address: live speed,
 cards, memory, drives and power, the recent requests and a timeline, the settings, and (if you turn it on) power limits,
 clocks and fan curves ([[Web page]]).
+
+**New in 0.6.1:** WebP images, and cards added and taken off from the web page while the server runs
+([[Several cards]]).
 
 ![Project Neo Unity](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-cover.png)
 
@@ -30,7 +33,7 @@ and the place to start.
 | --- | --- |
 | [[OpenAI API]] | endpoints, request fields, streaming, tool calls, reasoning |
 | [[Web page]] | Monitor, Advanced and Hardware tabs, restarts, and the hardware helper |
-| [[Images]] | PNG and JPEG input: turning it on, limits, encode times |
+| [[Images]] | PNG, JPEG and WebP input: turning it on, limits, encode times |
 | [[Several cards]] | one port, many cards, and how conversations move between them |
 | [[Long conversations]] | contexts up to 768K, and keeping several conversations at once |
 | [[Memory and the n-gram table]] | why 8 GB is enough, and RAM versus drive |
@@ -63,5 +66,5 @@ and the place to start.
 
 ## Version
 
-This wiki describes **0.6.0**. Each release has its own notes on the
+This wiki describes **0.6.1**. Each release has its own notes on the
 [releases page](https://github.com/JahadTK/Project-Neo/releases); the changelog is in the repository.

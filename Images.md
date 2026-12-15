@@ -1,11 +1,11 @@
 # Images
 
-Since 0.6.0 the model reads images: **PNG and JPEG** in chat messages, several per message and per conversation. It is
+Since 0.6.0 the model reads images: **PNG, JPEG and WebP** (WebP since 0.6.1) in chat messages, several per message and per conversation. It is
 **off by default**; off, nothing of it loads and text answers are byte for byte what they were.
 
 ## Turning it on
 
-Setup asks: *Image input (PNG and JPEG in chat messages)?* (`--images on|off` for scripts). Or later:
+Setup asks: *Image input (PNG, JPEG and WebP in chat messages)?* (`--images on|off` for scripts). Or later:
 
 ```bash
 ./neo config images on
@@ -18,7 +18,8 @@ turns it off again. `./neo status` and `./neo doctor` say whether it is on.
 
 ## Sending an image
 
-OpenAI style: `image_url` parts with a base64 data URL (`data:image/png;base64,...`, or `image/jpeg`).
+OpenAI style: `image_url` parts with a base64 data URL (`data:image/png;base64,...`, or `image/jpeg`, `image/webp`).
+WebP may be lossy or lossless. Transparency is ignored, as the model's own processor ignores it.
 
 ```json
 {"messages": [{"role": "user", "content": [
@@ -67,7 +68,7 @@ A conversation with images is stored, parked and handed between cards like any o
 
 With HTTP 400 and a message that names the image:
 
-- WebP, GIF and other formats: convert them to PNG or JPEG;
+- GIF, animated WebP and other formats: convert them to PNG, JPEG or WebP;
 - a file that is cut off or damaged;
 - more than 50 megapixels, a side over 32,768 pixels, or sides more than 200 times apart;
 - a file over `image_max_mb` (20 MB by default);

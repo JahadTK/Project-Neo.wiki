@@ -14,7 +14,7 @@ The [[Web page]]'s Advanced tab shows the same settings, each with an explanatio
 | `model` | *(set by setup)* | the model file, split 1 of 2 |
 | `ngram_file` | *(empty)* | the n-gram table's file, if it is not next to the model (or in `ngram/` there). It may be on another drive |
 | `ngram` | `auto` | where the 41 GB n-gram table is read from: `ram`, `drive`, or `auto` (ram if it fits). Same answers either way; see [[Memory and the n-gram table]] |
-| `images` | `off` | image input: `on` (PNG and JPEG in chat messages; the 0.9 GB image projector, about 2 GB of memory) or `off`. Text answers are the same either way; see [[Images]] |
+| `images` | `off` | image input: `on` (PNG, JPEG and WebP in chat messages; the 0.9 GB image projector, about 2 GB of memory) or `off`. Text answers are the same either way; see [[Images]] |
 | `projector_file` | *(empty)* | the image projector's file, if it is not next to the model |
 | `gpus` | `0` | which cards, by the numbers `nvidia-smi` shows: one (`0`) or as many as the computer has (`0,1,2,...`). They share one port and one model; see [[Several cards]] |
 | `context` | `65536` | context in tokens: 64K, 128K, 256K, 512K or 768K. What does not fit on the card stays in memory; see [[Long conversations]] |
@@ -50,7 +50,7 @@ Drafting, the loop guard, prompt reading, images and the server. On the web page
 ### Which apply without a restart
 
 On the web page these apply at once: `reasoning`, `api_key`, `alias`, `loop_guard`, `loop_escalate`, `image_fetch` and
-`image_max_mb`. Every other setting waits for "Apply and restart", or `./neo restart`. See [[Web page]] for what the page
+`image_max_mb`, and since 0.6.1 `gpus` (the Cards setting: a card is added or taken off while the others keep serving). Every other setting waits for "Apply and restart", or `./neo restart`. See [[Web page]] for what the page
 asks before it restarts.
 
 ## Notes on the ones that matter
@@ -59,7 +59,10 @@ asks before it restarts.
 
 A list, not a single number. `0` is one card; `0,1,2` is three, sharing one port. Each card keeps a complete copy of the
 model, so a request runs at full single-card speed and the cards add up. There is no limit in the server; use as many as
-the computer has. See [[Several cards]].
+the computer has. The numbers are those `nvidia-smi` shows, also inside the server: `1,2` stays cards 1 and 2.
+
+Since 0.6.1 the web page adds and takes off cards while the server runs, and `gpus` follows; `./neo config gpus` still
+needs `./neo restart`. See [[Several cards]].
 
 ### `context`
 
