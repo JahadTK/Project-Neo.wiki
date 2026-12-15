@@ -30,7 +30,14 @@
 | the chat template | `python3 server/tests/test_render.py MODEL.gguf` |
 | special tokens | `python3 server/tests/test_special.py http://127.0.0.1:8094 MODEL.gguf` |
 | `./neo` itself | `python3 setup/tests/test_setup.py` |
+| the update check | `python3 server/tests/test_updates.py` (a stand-in for GitHub's API) |
+| the Hardware tab | `sudo python3 server/tests/hardware_live.py` on a machine without other fan or clock tools; `--dry` changes nothing |
 | the engine | the targets in `engine/tests/`, built by CMake (among them `test_logprobs` against a CPU reference, `test_sample`, and `path_kl` for perplexity and KL of a forward path) |
+
+On GitHub, every push and pull request runs the tests that need no card (`.github/workflows/tests.yml`): setup, the pool,
+tool calls, images, the Anthropic API, the update check, constrained output against the model's real tokenizer (its first
+11 MB from Hugging Face, no weights) with a CPU-only build of the constraint code, and the release engine built from the
+pinned toolchain. `.github/ci/run.sh python|constrain|engine|pin` runs the same steps by hand.
 
 ## Benchmarks
 

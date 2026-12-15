@@ -58,7 +58,24 @@ i9-7900X (10 cores), by image size:
 | 1920x400 | 480 (scaled) | 6.7 s |
 
 That is with AVX-512; with AVX2 only, about 15% more (7.6 s for 480 tokens). The encoder picks the best the CPU has when it
-starts.
+starts. The time grows with the tokens an image becomes, not with its file size; while two cards write answers, an encode
+takes about 30% longer, and the cards lose no speed.
+
+![Encode time by image size, AVX-512 and AVX2](https://raw.githubusercontent.com/JahadTK/Project-Neo/v0.8.0/docs/images/wiki/neo-image-encode.png)
+
+## Against llama.cpp
+
+The encoder was checked stage by stage against llama.cpp's, on photos, screenshots, charts and diagrams. Given the same
+exact fp32 weights, the two agree to fp32 rounding: the final embeddings differ by a relative RMS of 0.0002 to 0.0027
+(cosine 0.99999636 to 0.99999998). With the BF16 projector as released, llama.cpp rounds its activations to BF16, and the
+cosine is 0.9996 or better.
+
+The answers about an image are as close to llama.cpp's as the answers about text: over 11 images, 48 answer tokens each,
+the KL divergence from llama.cpp is 0.006 to 0.039 nats a token (the same answer as plain text: 0.023), and it is about the
+same whether the image comes from Neo's encoder or from llama.cpp's, so what difference there is comes from the text model,
+not from the image.
+
+![Images against llama.cpp](https://raw.githubusercontent.com/JahadTK/Project-Neo/v0.8.0/docs/images/wiki/neo-image-agreement.png)
 
 ## An image is read once
 

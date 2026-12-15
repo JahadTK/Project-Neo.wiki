@@ -1,11 +1,11 @@
 # Long conversations
 
 ```bash
-./neo config context 768K
+./neo config context 768K            # or 1M
 ./neo restart
 ```
 
-The context can be **64K, 128K, 256K, 512K or 768K**. The newest part of the conversation is on the card; older parts are in
+The context can be **64K, 128K, 256K, 512K, 768K or 1M** (1,048,576 tokens, the model's own limit; since 0.8.0). The newest part of the conversation is on the card; older parts are in
 the computer's memory and are read from there as they are needed. Short prompts are as fast as with 64K.
 
 With the context really full, measured once each while other jobs were running:
@@ -26,6 +26,12 @@ Only what is new is read, so the wait for an answer depends on the new message, 
 
 Reading 760K tokens at once takes 17 minutes. Codes hidden at four depths of a prompt of about 750K tokens were found 4 out
 of 4 times.
+
+**1M.** With a 1M context the card reads prompts 512 tokens at a time instead of 2,048 (the larger chunks do not fit next
+to the index of a 1M context), and keeps 5.4K tokens of each layer when the context is full. A prompt of 1,003,736 tokens
+was read in 36.5 minutes (458 tokens a second), the answer after it written at 31 tokens a second, and a code hidden in it
+found. A full 1M conversation takes about 18 GB of system memory besides the n-gram table (16 GB of it the conversation
+itself), so about 60 GB with the table in memory.
 
 ## Several conversations at once
 

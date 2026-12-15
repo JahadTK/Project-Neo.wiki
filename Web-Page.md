@@ -41,6 +41,11 @@ and restart"**. Which is which: [[Configuration]].
 More engine options (drafting, the loop guard, prompt reading, image limits, the model name apps see) are under **"More
 engine options"**. The server's log is at the bottom.
 
+**"Check for updates"** (since 0.8.0) asks GitHub for the latest release when you click it, and only then: it shows the
+installed version, the latest one and its release notes, and if it is newer, the command that updates (`./neo update`,
+which tests the new version on your card before it replaces anything). The page itself never updates, and Project Neo never
+looks by itself. Without a network, or when GitHub's limit of 60 questions an hour from your address is used up, it says so.
+
 ### Restarting
 
 If no answer is being written and no conversation is parked, the server restarts at once. Otherwise the page asks first:
@@ -69,13 +74,19 @@ The Hardware tab needs a small helper that runs as the administrator. It is **of
 
 ```bash
 sudo ./neo hardware enable            # --dry-run: try the page, change nothing
-sudo ./neo hardware disable           # fans back to the board, cards to stock clocks
+sudo ./neo hardware disable           # everything back as it was before the helper
 ./neo hardware status                 # is it running
 ```
 
 `enable` installs the helper as a system service. Nothing changes on the computer until you change something on the page,
 and saved settings are applied at boot only if you tick that on the page. With `--dry-run` the helper reads everything and
 changes nothing. `disable` removes it; the saved settings stay in `/etc/neo/hardware.json`.
+
+When the helper stops (and so with `disable`), everything it can change goes back to what it was before it first changed
+anything: the fans to the board's own curves, and the cards' clocks, power limits and persistence mode and the
+processor's boost, governor and power limit as they were (since 0.8.0; before, only the fans and the clocks went back).
+That earlier state is kept in `/etc/neo/hardware-before.json` while the helper is installed, so a helper restarted after a
+crash still knows it.
 
 Other tools that set fans or clocks (fancontrol, CoolerControl) would fight with the helper. `enable` says so if it finds
 one and asks before it goes on; `status` names them too.
