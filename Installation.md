@@ -33,7 +33,7 @@ Setup asks a few questions and does the rest:
 3. **where the models are**, or where they should go;
 4. **the context size** (64K by default, up to 768K);
 5. **the port** (8094 by default);
-6. **this computer only, or the whole network** (an API key is advised for the network; setup offers a random one);
+6. **this computer only, or the whole network** (an API key is advised for the network: Enter takes a random one, `-` means none);
 7. **image input** (PNG and JPEG in chat messages, off by default): it needs the image projector, a 0.9 GB download, and
    about 2 GB of memory; text answers are the same either way. See [[Images]].
 
@@ -69,9 +69,15 @@ or point any OpenAI-compatible program at `http://127.0.0.1:8094/v1`. See [[Open
 ## Network access
 
 By default the server listens on this computer only. Open to the network, an API key is advised
-(`Authorization: Bearer KEY`). Since 0.6.0 a server open to the network **without** a key is allowed instead of refused:
-`./neo start`, `./neo status` and the web page warn that anyone on the network can use it, and setup keeps that choice
-when it is run again. The connection is not encrypted; use it in networks you trust, or behind a proxy with TLS.
+(`Authorization: Bearer KEY`). When you choose the network, setup asks:
+
+```
+API key (Enter takes this random one; - for none, so anyone on the network can use it)
+```
+
+Since 0.6.0 a server open to the network **without** a key is allowed instead of refused: answer `-`, and `./neo start`,
+`./neo status` and the web page warn that anyone on the network can use it. Setup keeps that choice when it is run again.
+For scripts, `--yes --network` takes a random key unless `--api-key KEY` is given. The connection is not encrypted; use it in networks you trust, or behind a proxy with TLS.
 
 ## Options for scripts
 

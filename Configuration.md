@@ -76,7 +76,8 @@ which it chose and why. The answers are the same either way. See [[Memory and th
 
 By default the server listens on this computer only. Opened to the network, an API key is advised. Since 0.6.0 a server
 open to the network without a key is **allowed, with a warning**, instead of refused: `./neo start`, `./neo status` and the
-web page say that anyone on the network can use it, and setup keeps that choice when it is run again. With a key set, the
+web page say that anyone on the network can use it. Setup offers it directly (`-` at its API key question) and keeps that
+choice when it is run again. With a key set, the
 web page asks for it too. The connection is not encrypted: use it in networks you trust, or behind a proxy with TLS.
 
 ### `images`
