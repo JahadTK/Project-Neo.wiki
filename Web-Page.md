@@ -90,4 +90,6 @@ network can then use it.
 
 ## For programs
 
-The page's data is at `GET /neo/stats` (and `/neo/settings`, `/neo/log`), with the same key as the API.
+The page's data is at `GET /neo/stats` (and `/neo/settings`, `/neo/log`), with the same key as the API. Since 0.7.0 the
+same figures are also at `GET /metrics` in the Prometheus text format, for a Prometheus or Grafana of your own; see
+[Metrics](API#metrics).

@@ -46,6 +46,20 @@ long system prompt share it. One answer is still written at a time per card.
 
 `GET /stats` shows what is set aside. Continued answers are the same as if the conversation had never been set aside.
 
+### Stored conversations and new versions
+
+A stored conversation holds state that depends on the engine's arithmetic: its K/V rows, index keys and recurrent state.
+Each file carries a fingerprint of everything those bits depend on: the model file, the engine's arithmetic version, the
+batch, and the engine switches that change results (`SOLO_*`; not those that only say where things are kept or how much
+is logged). A file whose fingerprint does not match is not continued: the conversation is read again when it comes back.
+Such files stay on the drive and are ignored (the log says how many at the start), and they are the first to be deleted
+when space is needed.
+
+- **0.7.0** changed the arithmetic of drafting windows (16-product fp16 partial sums, see [[Numerics]]), so
+  **conversations stored by 0.6.2 are read again, not continued**. The same goes for a server started with
+  `SOLO_MVS_H16=0` and files stored with the default, and the other way round.
+- A conversation stored by one model file (ISTA or Swift) is never continued by the other.
+
 ## What it costs
 
 A full 768K conversation takes about **10 GB of system memory** besides the n-gram table, or about 52 GB together with the

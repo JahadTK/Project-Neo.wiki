@@ -9,11 +9,13 @@
 | `engine/third_party/ggml/` | ggml's `ggml-common.h` (block layouts and grid tables), MIT |
 | `engine/data/` | the MTP draft vocabulary |
 | `neo`, `setup/` | the `./neo` command: setup, start and stop, doctor, update |
-| `server/` | the OpenAI-compatible server, its tests, and `run.sh` |
+| `server/` | the server: `solo_server.py` (the HTTP side and the request path), `multi_gpu_server.py` (several cards), `pool.py` (routing and handover), `images.py` (image input), `anthropic_api.py`, `constrain.py`, `logprobs.py` and `metrics.py` (0.7.0), its tests, and `run.sh` and `run_unity.sh` |
+| `server/web/`, `server/monitor.py` | the web page and what it reads (`telemetry.py`: cards, processor, memory, drives) |
+| `server/neo_hardware.py` | the Hardware tab's root helper (`sudo ./neo hardware enable`) |
 | `release/` | how the ready-made engine is built and packed, and its notice |
-| `bench/` | speed, perplexity and quality scripts, texts, the draft corpus and raw results |
+| `bench/` | speed, perplexity and quality scripts (settings in `bench/env.sh`), texts, the draft corpus and raw results |
 | `bench/charts/` | the scripts that draw the images in `docs/images/` |
-| `docs/` | design notes and the measurements behind them |
+| `docs/` | `UNITY-PLAN.md`: how the several-card server works, and every measurement behind it |
 
 ## Tests
 
@@ -21,38 +23,42 @@
 | --- | --- |
 | the HTTP side | `python3 server/tests/test_api.py http://127.0.0.1:8094` against a running server |
 | tool calls | `python3 server/tests/test_tool_calls.py` (no server needed) |
+| constrained output | `python3 server/tests/test_constrain.py` (offline, the real tokenizer), `server/tests/test_constrain_live.py` (a running server) |
+| the Anthropic API | `server/tests/test_anthropic.py`; `server/tests/anthropic_live.py` with Anthropic's own Python SDK against a running server |
+| logprobs, metrics | `server/tests/test_logprobs.py`, `server/tests/test_metrics.py` |
+| images, several cards | `server/tests/test_images.py`, `server/tests/test_pool.py` |
 | the chat template | `python3 server/tests/test_render.py MODEL.gguf` |
 | special tokens | `python3 server/tests/test_special.py http://127.0.0.1:8094 MODEL.gguf` |
 | `./neo` itself | `python3 setup/tests/test_setup.py` |
-| the engine | the targets in `engine/tests/`, built by CMake |
+| the engine | the targets in `engine/tests/`, built by CMake (among them `test_logprobs` against a CPU reference, `test_sample`, and `path_kl` for perplexity and KL of a forward path) |
 
 ## Benchmarks
 
 The bench scripts read their paths from the environment (`bench/env.sh`): `NEO_MODEL`, `PYTHON`, `CUDA_HOME`, `BENCH_PY`
-(the path to upstream Scream-P100's `bench/bench.py`), `STRATA_DIR` (the Strata v0.2.9 checkout `bench.py` reads its texts
-from), `LLAMA_CPP_BIN` (llama.cpp's `build/bin`), `NEO_DATA` (token files for the precision gates) and `NEO_OUT`
-(results).
+(the path to upstream Scream-P100's `bench/bench.py`) and the folder of texts that `bench.py` reads (its variable is
+named in `bench/env.sh`), `LLAMA_CPP_BIN` (llama.cpp's `build/bin`, for `bench/llama_ref.sh` and `bench/ppl_compare.sh`),
+`NEO_DATA` (token files for the precision gates) and `NEO_OUT` (results).
 
 - `bench/ab.sh` alternates two builds on one card, A B A B, for a clean comparison.
 - `bench/ctx_speed.py` measures prompt reading and decode at chosen prompt lengths.
 - `bench/ppl_compare.sh` compares perplexity with llama.cpp.
 - `bench/needle.py` and `bench/needle_long.py` check that a code hidden deep in a long prompt is found.
 
-The images in `docs/images/` are drawn by `bench/charts/unity_charts.py`; it needs Pillow and the Windows fonts Georgia and
-Consolas (set `BENCH_FONTS` if they are not in `C:\Windows\Fonts`).
+The images in `docs/images/` are drawn by the scripts in `bench/charts/` (`python bench/charts/unity_charts.py`); they need
+Pillow and the Windows fonts Georgia and Consolas (set `BENCH_FONTS` if they are not in `C:\Windows\Fonts`).
 
 ## The rules this project keeps
 
 These are not style preferences; they are what keeps the numbers trustworthy.
 
-1. **Identical IL is the score.** For the model work, text similarity misleads and is never reported as a result.
-2. **Real code only.** Training, test and lesson data come from open-source code or the user's own projects, with the
-   source and licence recorded per item. No synthetic code.
-3. **Answer-changing shortcuts are not taken.** Reordering floating-point sums is allowed when quality gates pass; anything
-   lossy needs approval.
-4. **A change is verified or it is not claimed.** Every performance or correctness claim in this wiki was measured, and the
-   measurement is in `docs/` or `bench/results-*`.
-5. **The loop guard is off for speed runs**, so the numbers are the plain engine's.
+1. **Weights are used exactly as stored.** Dequantization matches llama.cpp bit for bit; nothing is requantized.
+2. **Numeric changes pass quality gates first.** Reordering floating-point sums, or a numeric change such as 0.7.0's
+   16-product partial sums, is allowed only when quality gates pass (perplexity, logits against a reference, needles, long
+   answers read), and the old arithmetic stays one switch away. Lossy shortcuts are not taken. See [[Numerics]].
+3. **A change is verified or it is not claimed.** Every performance or correctness claim in this wiki was measured, with the
+   scripts in `bench/` and the engine's tests; `docs/` and `bench/results-*` hold the measurements behind the earlier
+   rounds.
+4. **The loop guard is off for speed runs**, so the numbers are the plain engine's.
 
 ## Reporting a problem
 

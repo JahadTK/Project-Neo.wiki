@@ -1,7 +1,7 @@
 # How it works
 
 Project Neo is two pieces: a **CUDA engine** written from scratch for the P100, and a **Python server** that speaks the
-OpenAI API and, with several cards, decides which card serves each request.
+OpenAI and Anthropic APIs and, with several cards, decides which card serves each request.
 
 ## The engine
 
@@ -10,6 +10,9 @@ OpenAI API and, with several cards, decides which card serves each request.
 - **Written for `sm_60` and this model's GGUF.** It does not link ggml or llama.cpp; one ggml header is borrowed for the
   quantized block layouts (see [[Credits and licences]]).
 - **Every weight the GPU multiplies sits in VRAM**: 14.03 GB per card, plus 0.49 GB for the MTP draft block.
+- **The model file** is ISTA-DASLab's GSQ-RCO IQ3_XXS build: 3.25 bits per weight on average, a per-tensor mix of IQ1_M,
+  IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S, IQ4_XS, Q4_K, Q5_K, Q6_K, Q8_0, BF16 and F32 chosen by GSQ + RCO. The engine
+  dequantizes all 13 types bit for bit as llama.cpp does (see [[Numerics]]).
 - **The forward pass** follows the `qwen4exp` graph: GDN (gated delta net), QSA attention with a block indexer for long
   contexts, hyper-connections, the PLE n-gram embedding, a 256-expert MoE router, and the output head.
 - **Drafting** with the model's own MTP block and with n-gram lookup over the sequence so far. A drafted token is accepted
@@ -35,6 +38,11 @@ OpenAI API and, with several cards, decides which card serves each request.
 | `server/pool.py` | routing and conversation handover between cards |
 | `server/serving.py` | the queue, clients that leave, streams that stay alive |
 | `server/tool_calls.py` | tool-call parsing and rendering |
+| `server/anthropic_api.py` | Anthropic's Messages API, turned into the chat path and back (0.7.0) |
+| `server/constrain.py` | constrained output: JSON schemas, regular expressions and grammars compiled for the engine (0.7.0) |
+| `server/logprobs.py`, `server/metrics.py` | log-probabilities in OpenAI's formats, and `GET /metrics` (0.7.0) |
+| `server/images.py` | image input |
+| `server/monitor.py`, `server/telemetry.py`, `server/web/` | the web page and what it reads (cards, processor, memory, drives) |
 
 ## Conversations and the store
 

@@ -2,8 +2,13 @@
 
 Project Neo is a CUDA inference engine for **Qwen4-35B-A3B** on one or more **Tesla P100 16 GB** cards. It was written
 from scratch for `sm_60` and for this model's GGUF; it does not link ggml or llama.cpp (one ggml header is borrowed for the
-quantized block layouts). Every weight the GPU multiplies sits in VRAM, and it serves OpenAI-compatible requests with tool
+quantized block layouts). Every weight the GPU multiplies sits in VRAM, and it serves OpenAI and Anthropic API requests with tool
 calls for agents.
+
+**New in 0.7.0:** 7 to 9% faster decode on one card (drafting windows run in a new kernel), 322 tokens/s summed on
+three cards ([[Performance]]), Anthropic's Messages API, constrained output (JSON schema, regex, grammar and strict
+tools), log-probabilities, and a Prometheus `GET /metrics` ([[API]]). Conversations stored on the drive by 0.6.2 are read
+again, not continued ([[Long conversations]]).
 
 **New in 0.6.0: images and a web page.** The model reads PNG, JPEG and (since 0.6.1) WebP images in chat messages; the encoder runs on the CPU
 and an image is read once per conversation ([[Images]]). The server also serves a page at its own address: live speed,
@@ -31,7 +36,7 @@ and the place to start.
 
 | page | for |
 | --- | --- |
-| [[OpenAI API]] | endpoints, request fields, streaming, tool calls, reasoning |
+| [[API]] | the OpenAI and Anthropic APIs: endpoints, tool calls, reasoning, constrained output, logprobs, metrics |
 | [[Web page]] | Monitor, Advanced and Hardware tabs, restarts, and the hardware helper |
 | [[Images]] | PNG, JPEG and WebP input: turning it on, limits, encode times |
 | [[Several cards]] | one port, many cards, and how conversations move between them |
@@ -66,5 +71,5 @@ and the place to start.
 
 ## Version
 
-This wiki describes **0.6.1**. Each release has its own notes on the
+This wiki describes **0.7.0**. Each release has its own notes on the
 [releases page](https://github.com/JahadTK/Project-Neo/releases); the changelog is in the repository.

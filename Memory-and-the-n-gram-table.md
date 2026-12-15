@@ -26,7 +26,7 @@ own memory on top, so **8 GB is a sensible minimum** for the computer. Larger co
 second for the same prompt at 16 GB.
 
 With the context set to 768K and the files on an NVMe SSD (12,000 random 4 KB reads per second one at a time, 208,000 at 32
-at a time):
+at a time), the same tests as the speed figures in [[Performance]] (measured before 0.7.0):
 
 | | table in memory | from the SSD, limit 8 GB |
 | --- | ---: | ---: |
@@ -54,3 +54,22 @@ model. See [[Several cards]].
 ## The token embedding
 
 The model's token embedding (BF16, 1 GB) also stays in system memory, memory-mapped and shared by every card.
+
+## VRAM and context size
+
+The default is a 64K context (65,536 tokens), with prompts read 2,048 tokens at a time (the batch). All GPU memory is
+reserved while the server starts, before it reports ready (`solo: ready: all VRAM reserved, ...` in its log). Nothing
+more is allocated after that, so a running server cannot run out of VRAM. On a P100 with nothing else on the card, 425 MiB
+stay free at 64K and about 160 MiB at 768K.
+
+- **The K/V cache** of older tokens (about 12 KB a token) lives in system memory; the card keeps the newest ones and those
+  used recently, in whatever space the context's index leaves: about 100K tokens while a 768K context is nearly empty,
+  about 9K when it is full. This moves data and changes no arithmetic: logits and texts are bit-identical to a run that
+  keeps everything on the card, checked up to 94K tokens, and at 257K between two very different amounts on the card.
+- **The batch** is chosen at startup: 2,048 if it fits, else 1,024, else 512, with a line in the log saying why. Prompts
+  read about 5% slower at 1,024 and about 20% slower at 512; writing speed is about the same.
+- **`--batch N` or `SOLO_BATCH=N`** (the `batch` setting) is taken as given. If it does not fit, the server stops with a
+  message that names a batch or a context that would.
+- **At the context limit:** a prompt that is too long gets HTTP 400 (`context_length_exceeded`), also for streamed
+  requests. An answer that reaches the end of the context stops with `finish_reason: "length"`. The last 20 positions are
+  kept free for draft windows.

@@ -27,6 +27,10 @@ WebP may be lossy or lossless. Transparency is ignored, as the model's own proce
   {"type": "image_url", "image_url": {"url": "data:image/png;base64,iVBORw0KGgo..."}}]}]}
 ```
 
+On the Anthropic endpoint, `image` blocks with a base64 source (PNG, JPEG or WebP), or a `url` source with `image_fetch`
+on; an image inside a tool result follows the result in the prompt, since the model reads images in user turns. See
+[[API]].
+
 The server fetches `http(s)` URLs only when `image_fetch` is on. It never does by default, because a server that fetches
 URLs for its clients can be made to reach addresses they cannot.
 

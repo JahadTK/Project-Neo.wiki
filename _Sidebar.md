@@ -11,7 +11,7 @@
 
 **Using it**
 
-- [[OpenAI API]]
+- [[API]]
 - [[Web page]]
 - [[Images]]
 - [[Several cards]]

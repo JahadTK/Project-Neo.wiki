@@ -1,29 +1,53 @@
 # Performance
 
-All numbers are from one Tesla P100-PCIE-16GB at stock clocks (1328 MHz, 175 W limit), tokens per second, unless stated
+All numbers are from Tesla P100-PCIE-16GB cards at stock clocks (1328 MHz, 175 W limit), tokens per second, unless stated
 otherwise.
 
-## One card, against llama.cpp
+## 0.7.0 against 0.6.2, one card
 
-| test | Project Neo, 64K context | llama.cpp d264076 | ratio |
+Three runs each:
+
+| test | 0.6.2 | 0.7.0 | change |
 | --- | ---: | ---: | ---: |
-| writing, fresh text | 101.1 | 44.4 | 2.3x |
-| code edits (a .py file repeated with a change) | 157.7 | 57.7 | 2.7x |
-| doc edits (a .md file repeated with a change) | 164.5 | 62.0 | 2.7x |
-| reading a 38.8K-token prompt | 920 | 395 | 2.3x |
-| writing after the long read | 86.7 | 33.1 | 2.6x |
-| reading a 2K / 8K-token prompt | 854 / 918 | 522 / 506 | 1.6x / 1.8x |
+| decode, fresh text (`bench.py`) | 101.0 | 108.9 | +7.9% |
+| decode after a 16.9K-token prompt | 102.6 | 110.1 | +7.3% |
+| drafting tasks, at the start of the context | 110.1 | 120.3 | +9.3% |
+| drafting tasks, at ~15K tokens | 97.5 | 104.2 | +6.9% |
+| prompt reading, 4K / 15K / 64K tokens | 886 / 897 / 895 | 881 / 891 / 892 | unchanged (within noise) |
 
-llama.cpp is upstream commit d264076 on the same card with the same model file, built for `sm_60` with CUDA 12.6, with its
-MTP drafting on. Project Neo drafts with the model's MTP block and with n-gram lookup.
-
-> Drafted tokens are accepted only when they match the model's own choice, but draft windows add up their floating-point
-> sums in a different order from single-token decoding, partly in half precision, so greedy text can occasionally differ
-> from a run without drafting.
+Where it comes from: the verify windows of drafting (2 to 16 tokens) run on the lane-sliced matrices in a new kernel,
+`k_ls_mvs`, that stages the activations in shared memory and takes all of a window's columns in one pass, with fp16
+partial sums of 16 products (H16) instead of 8. Single-token decode and prompt reading are not changed. The quality
+gates, and `SOLO_MVS_H16=0` for 0.6.2's arithmetic: [[Numerics]].
 
 ## Several cards
 
-N identical conversations at once, one per card, 64K context, greedy (`bench/cards.py`), the mean of two clean runs:
+N identical conversations at once, one per card, 64K context, greedy (`bench/cards.py`), two runs each. Each cell is the
+decode rate of each conversation / the sum of the decode rates:
+
+| answer | 1 card | 2 cards | 3 cards |
+| --- | --- | --- | --- |
+| fresh text, 300 tokens | 108.2 / 108.0 | 108.1 / 215.9 | 107.6 / 322.0 (2.98x) |
+| a long answer, 2,048 tokens | 99.3 / 99.3 | 98.0 / 195.9 | 97.9 / 293.7 |
+
+Long answers gain less from 0.7.0 (4 to 5.5%) than fresh text (7 to 8%).
+
+- **decode rate** is what one answer is written at: the tokens it generated divided by the time spent generating them,
+  measured per request by the server. Prompt reading is not in it. It is the same on one card and on three, because a
+  request never spans cards.
+- **sum of the decode rates** is what all the cards write together: every token generated inside the common decode
+  window, divided by the window's length. The window runs from the moment the last conversation produced its first token
+  to the moment the first one produced its last, so all of them are decoding and none is reading its prompt.
+- **prompt reading** is a separate rate (prompt tokens over the time to the first token) and is in neither column.
+
+![Decode rate of each conversation and the sum of the decode rates as the cards are added](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-scaling.png)
+
+See [[Several cards]].
+
+### Earlier several-card figures
+
+The figures this wiki and the README gave from 0.5.1 to 0.6.2, with the engine before 0.7.0 and the same method, the mean
+of two clean runs:
 
 | cards | conversations at once | decode rate of each | sum of the decode rates |
 | --- | ---: | ---: | ---: |
@@ -36,21 +60,16 @@ N identical conversations at once, one per card, 64K context, greedy (`bench/car
 | 2 | 2 | 94.7 tokens/s | 189.3 tokens/s (2.01x) |
 | 3 | 3 | 94.5 tokens/s | 283.4 tokens/s (3.01x) |
 
-- **decode rate** is what one answer is written at: the tokens it generated divided by the time spent generating them,
-  measured per request by the server. Prompt reading is not in it. It is the same on one card and on three, because a
-  request never spans cards.
-- **sum of the decode rates** is what all the cards write together: every token generated inside the common decode
-  window, divided by the window's length. The window runs from the moment the last conversation produced its first token
-  to the moment the first one produced its last, so all of them are decoding and none is reading its prompt.
-- **prompt reading** is a separate rate (prompt tokens over the time to the first token) and is in neither column.
+The third card sits on PCIe x8 and was as fast as the two on x16 (100.7 tokens/s fresh, 94.6 long, alone). Greedy answers
+that were the same on every card in the long case occasionally differed by a few words between cards in the fresh case,
+through drafting (see [[Numerics]]); the token counts were the same.
+
+If you measure end to end instead (all tokens over the wall time, prompt reading included), three cards gave 271
+tokens/s on that fresh test: lower, because each round also waits for the prompts to be read.
 
 > **Correction (0.5.1).** 0.5.0 gave 275 tokens/s for three cards. That figure was tokens over wall time with prompt
-> reading counted in, not the decode rates summed. Measured properly, the decode rates of three cards sum to 304 tokens/s
-> on the fresh test (283 on a long answer). End to end, prompt reading included, the same fresh test gives 271.
-
-![Decode rate of each conversation and the sum of the decode rates as the cards are added](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-scaling.png)
-
-The third card is on PCIe x8 and is as fast as the two on x16 (100.7 tokens/s fresh, 94.6 long, alone). See [[Several cards]].
+> reading counted in, not the decode rates summed. Measured properly, the decode rates of three cards summed to 304
+> tokens/s on the fresh test (283 on a long answer). End to end, prompt reading included, the same fresh test gave 271.
 
 ## Handover
 
@@ -58,6 +77,51 @@ The third card is on PCIe x8 and is as fast as the two on x16 (100.7 tokens/s fr
 | --- | ---: | ---: |
 | 50,000 tokens | 7 ms | none (50,049 tokens reused) |
 | 250,000 tokens | 35 ms | none (250,049 tokens reused) |
+
+The move itself, from `/stats`, with a 768K context on two cards.
+
+## Against llama.cpp (0.5.0)
+
+![Project Neo against llama.cpp on the same card](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-speed.png)
+
+| test | Project Neo, 64K context | llama.cpp d264076 | ratio |
+| --- | ---: | ---: | ---: |
+| writing, fresh text | 101.1 | 44.4 | 2.3x |
+| code edits (a .py file repeated with a change) | 157.7 | 57.7 | 2.7x |
+| doc edits (a .md file repeated with a change) | 164.5 | 62.0 | 2.7x |
+| reading a 38.8K-token prompt | 920 | 395 | 2.3x |
+| writing after the long read | 86.7 | 33.1 | 2.6x |
+| reading a 2K / 8K-token prompt | 854 / 918 | 522 / 506 | 1.6x / 1.8x |
+
+These are the 0.5.0 numbers, measured against 0.4.0 on the same card in four alternating runs: fresh decode was within
+0.03% of 0.4.0, and the rest unchanged. 0.7.0 has not been measured against llama.cpp again; its own gains over 0.6.2 are
+above. The 768K-context column of 0.4.0 was measured separately and is not repeated here; a 768K context costs nothing
+measurable in speed for short prompts (see [[Long conversations]]).
+
+llama.cpp is upstream commit d264076 on the same card with the same model file, built for `sm_60` with CUDA 12.6, with its
+MTP drafting on (`bench/llama_ref.sh`). Project Neo drafts with the model's MTP block and with n-gram lookup.
+
+> Drafted tokens are accepted only when they match the model's own choice, but draft windows add up their floating-point
+> sums in a different order from single-token decoding, partly in half precision, so greedy text can occasionally differ
+> from a run without drafting.
+
+## One card against two (0.5.0)
+
+![One Tesla P100 against two](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-vs-2card.png)
+
+For context, the same tests on two 2-card engines, each tensor-split over two P100s:
+
+| test | Project Neo, 1 card | [TK-P100](https://github.com/JahadTK/TK-P100), 2 cards | [Scream-P100](https://github.com/Megla123/Scream-P100) q4e, 2 cards |
+| --- | ---: | ---: | ---: |
+| writing, fresh text | 101.1 | 149.6 | 158.4 |
+| code / doc edits | 157.7 / 164.5 | 308 / 333 | 321 / 339 |
+| reading a 38.8K-token prompt | 920 | 1884 | 2116 |
+| writing after the long read | 86.7 | 131 | 129 |
+
+The 2-card engines run a different file, Unsloth's UD-Q4_K_XL GGUF of the same model, because neither of them can load
+IQ3_XXS. So this is not a like-for-like comparison of engines: it shows what one card does next to two. Those two engines
+split one request across both cards, which makes each request faster; Project Neo keeps a whole copy on each card, which
+makes more requests at once faster instead (see [[Several cards]]).
 
 ## Long context
 
@@ -70,22 +134,25 @@ With the context really full, measured once each while other jobs were running:
 | 512K | 781 | 74 - 84 |
 | 760K | 734 | 70 - 73 |
 
-See [[Long conversations]].
+See [[Long conversations]], and [[Memory and the n-gram table]] for the n-gram table in memory against on the SSD.
 
 ## Perplexity
 
-512-token chunks, the second half of each chunk scored (llama-perplexity's method):
+512-token chunks, the second half of each chunk scored (llama-perplexity's method, `bench/ppl_compare.sh`):
 
 | text | Project Neo | llama.cpp |
 | --- | ---: | ---: |
-| llama.cpp ggml-cuda source | 2.2014 | 2.2022 ± 0.031 |
+| llama.cpp ggml-cuda source (`bench/texts/ggml-cuda-12.files`) | 2.2014 | 2.2022 ± 0.031 |
 | Vim's `version9.txt` | 3.3893 | 3.3880 ± 0.052 |
+
+The full-text figures for 0.7.0's drafting windows are on [[Numerics]].
 
 ## Swift against ISTA
 
-The two model files setup offers (see [[Installation]]), on one card with the same settings. Thinking: 54 prompts with
-reasoning on (greedy, effort xhigh), the 24 reasoning prompts of `bench/hesitation_prompts.json` and 30 with known answers
-(`bench/known_answers.json`), measured with `bench/variants.py`.
+The two model files setup offers (see [[Installation]]), on one card with the same settings. Thinking was measured on 54
+prompts with reasoning on (greedy, effort xhigh): the 24 reasoning prompts of `bench/hesitation_prompts.json` and 30
+original prompts with known answers (`bench/known_answers.json`), tokens counted with the model's tokenizer
+(`bench/variants.py`). Measured with 0.5.1.
 
 ![Swift against ISTA on one Tesla P100](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-swift.png)
 
@@ -100,26 +167,31 @@ reasoning on (greedy, effort xhigh), the 24 reasoning prompts of `bench/hesitati
 | perplexity, ggml-cuda source / Vim's `version9.txt` | 2.1832 / 3.3216 | 2.2014 / 3.3893 |
 | decode rate, fresh text / a 2,048-token answer | 100.8 / 93.2 | 101.3 / 94.6 |
 
-Swift's makers report about half the thinking on their benchmarks. Here it reasoned 7% less on average (shorter on 34 of
-54 prompts) and was done 12% sooner, with every known answer right for both; on the easy known-answer prompts it reasoned
-a little more. Same speed, as expected with the same engine.
+Swift's makers report about half the thinking on their benchmarks. On these prompts Swift reasoned 7% less on average
+(shorter on 34 of 54; the per-prompt ratio has a median of 0.95), wrote shorter answers and was done 12% sooner, with every
+known answer right for both. On the easy known-answer prompts it reasoned a little more than ISTA. Its perplexity is
+slightly lower on both texts. The speed is the same within 1.5%, as it should be with the same engine.
 
 ## How it was measured
 
-- **Speed**: Megla123/Scream-P100's `bench/bench.py`, one slot. Its tests: `fresh` (12 new prompts, 300 tokens each, greedy,
-  reasoning low), `edit` (the model repeats a Python file and a Markdown file with a small change), `long` (one cold read of
-  ~38.8K tokens, then up to 200 tokens). The 2K and 8K prompt rates come from `bench/ctx_speed.py`.
-- **Clean A/B on one card**: a freshly started server for each run, the builds alternating (A B A B), the mean of two runs.
-  Warm: the n-gram table already in the page cache. The loop guard is off for speed runs.
+- **Speed**: upstream Scream-P100's `bench/bench.py` (Megla123/Scream-P100), one slot. Its tests: `fresh` (12 new
+  prompts, 300 tokens each, greedy, reasoning low), `edit` (the model repeats a Python file and a Markdown file with a
+  small change; drafting pays here), `long` (one cold read of ~38.8K tokens, then up to 200 tokens). The 2K and 8K prompt
+  rates come from `bench/ctx_speed.py`.
+- **Clean A/B on one card**: a freshly started server for each run, the builds alternating (A B A B), the mean of two
+  runs (`bench/ab.sh`, `bench/abn.sh`, `bench/prompt_ab.sh`). Warm: the n-gram table already in the page cache. The loop
+  guard is off for speed runs.
+- Nothing else was running on the machine during Project Neo's runs. The 2K and 8K prompt rates are means of two cold
+  starts; a 2K prompt varies a few percent from start to start.
 - **Several cards**: three P100s (the third on PCIe x8), 64K context, greedy, `bench/cards.py`: N identical conversations
   started together, one per card, streamed. Each one's decode rate comes from the server's timings; the sum is counted
-  over the common decode window with the model's tokenizer. Two clean runs per card count, a fresh server for each,
-  nothing else running on the machine (14 Dec 2026).
-- **Machine**: Core i9-7900X, 92 GB DDR4, P100 at PCIe x16.
+  over the common decode window with the model's tokenizer. Two clean runs per card count, a fresh server for each.
+- **Machine**: Core i9-7900X, 92 GB DDR4, P100 at PCIe x16. The 2-card engines were measured one at a time on the same
+  machine, the day before the 0.5.0 runs.
 
 ## What to expect on your machine
 
-- Decode is about 100 tokens/s on one card; each card adds its own decode rate (about 300 tokens/s summed on three), not
-  speed to a single answer.
-- Reading a long prompt is fast (about 900 tokens/s), but a very long prompt still takes time: 60K tokens about a minute.
+- Decode is about 108 tokens/s on one card for fresh text, about 99 for a long answer; each card adds its own decode rate
+  (about 320 tokens/s summed on three), not speed to a single answer.
+- Reading a long prompt is fast (about 890 tokens/s), but a very long prompt still takes time: 60K tokens about a minute.
 - With `ngram = drive`, expect a few percent less while the table is cold. See [[Memory and the n-gram table]].

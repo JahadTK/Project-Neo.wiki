@@ -23,7 +23,7 @@ Per request: `"loop_guard": "mode"`, or an object with `mode`, `escalate` and de
 | `off` | nothing runs, the plain engine (byte-identical) |
 | `report` | `loop_detected` and `loop_stats` in the response, output unchanged |
 | `nudge` | after a detection, a DRY-style penalty `mult x base^(min(m, 24) - 4)` (1.0, 1.75) on the one token that would extend the loop while the last `m >= 4` tokens follow the period; it lapses 512 tokens after the loop breaks. With `escalate` > 0, a loop still going that many tokens after detection, or detected again, ends the reasoning block (or stops the answer with `finish_reason: "loop"` outside reasoning) |
-| `end_reasoning` | inside reasoning, emit `< /think>` at detection and let the model answer; outside, stop |
+| `end_reasoning` | inside reasoning, emit `</think>` at detection and let the model answer; outside, stop |
 | `stop` | end with `finish_reason: "loop"` |
 
 ## With drafting
@@ -43,3 +43,17 @@ Speed benchmarks run with the guard off, so the numbers in [[Performance]] are t
 
 With any mode but `off`, the response carries `loop_detected` and `loop_stats` (mode, action, action token, first detection,
 period, detections, nudged tokens, positions checked, guard time).
+
+## Sampling
+
+The loop guard sits in the sampler; this is how the sampler itself works.
+
+- **Temperature > 0:** Gumbel-max over the kept tokens, the noise in fp64 from 52 random bits (u in [2^-53, 1 - 2^-53]),
+  an exact sample of the softmax (checked against it on real rows: `engine/tests/test_sample`, `bench/samp_check.py`).
+- **Draft checking** samples every window row with the same sampler (sample-and-match): a drafted token is kept only when
+  it equals the token sampled for its position. The logits it samples from can differ slightly from single-token
+  decoding's (see [[Numerics]]).
+- **Constrained output** (0.7.0) samples as always and then checks the token; only a token the format refuses is drawn
+  again, from the same random numbers over the allowed tokens. See [Constrained output](API#constrained-output).
+- **Log-probabilities** (0.7.0) are taken from the same rows, before top-k, top-p and min-p. See
+  [Log-probabilities](API#log-probabilities).

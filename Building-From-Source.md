@@ -43,6 +43,26 @@ copy with a fixed name, so it carries no paths of the machine that built it, and
 (`setup/neolib/engine.py`, `source_id`). If the code changes and the engine does not match, `./neo start` says so and
 `./neo setup` fetches or builds the right one. That is deliberate: code and engine belong together.
 
+## Running by hand
+
+`server/run.sh [CTX] [GPU] [PORT] [server args]` runs the server in the foreground on one card;
+`server/run_unity.sh [CTX] GPUS [PORT] [server args]` does the same for several
+(`server/run_unity.sh 65536 0,1,2 8094`). Both use the models, engine and Python packages of `./neo setup` if there are
+any, or `NEO_MODEL` (split 1; split 2 must be next to it), `engine/build` and `PYTHON` (with `jinja2` and `tokenizers`).
+
+The model files are
+[`Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf`](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/blob/main/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf)
+(15.5 GB) and
+[`ngram/Qwen4-35B-A3B-ngram-BF16.gguf`](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/blob/main/ngram/Qwen4-35B-A3B-ngram-BF16.gguf)
+(41 GB). The IQ3_XXS file is split 1 of 2 and the n-gram file is its split 2; by hand, link it next to split 1:
+
+```bash
+cd /path/to/models
+ln -s ngram/Qwen4-35B-A3B-ngram-BF16.gguf Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf
+```
+
+`engine/build/solo_cli` runs the engine without the server (prompt logits, greedy generation, timing, perplexity).
+
 ## Tests
 
 The engine has its own tests and microbenchmarks in `engine/tests/`, built by CMake alongside the library. See

@@ -63,7 +63,7 @@ on this engine: [[Performance]].
 ./neo chat                       # a small chat in the terminal
 ```
 
-or point any OpenAI-compatible program at `http://127.0.0.1:8094/v1`. See [[OpenAI API]]. The same address without
+or point any OpenAI-compatible program at `http://127.0.0.1:8094/v1`. An Anthropic SDK takes `http://127.0.0.1:8094`. See [[API]]. The same address without
 `/v1`, `http://127.0.0.1:8094/`, opens the [[Web page]] in a browser.
 
 ## Network access
@@ -131,8 +131,14 @@ The models go wherever you chose, by default a folder you pick during setup.
 
 shows what is new and asks. The new version is downloaded, checked and **tested on your card before anything is
 replaced**; if it fails, the installed version stays and is started again. Models and settings are kept (a setup from
-before 0.5.1 keeps the ISTA file).
-`./neo update --rollback` goes back to the version before. Project Neo never looks for updates by itself.
+before 0.5.1 keeps the ISTA file, and `./neo config variant swift` switches afterwards if you want to). A conversation
+stored by one model file is never continued by the other: its stored state is tied to the file, so after a switch it is
+read again. `./neo update --rollback` goes back to the version before. Project Neo never looks for updates by itself.
+
+**To 0.7.0:** conversations stored on the drive by 0.6.2 (`conversations_disk`) are read again, not continued. 0.7.0's
+drafting windows add up their sums differently (see [[Numerics]]), which changes the K/V rows and recurrent state a
+conversation stores, so the engine's stored-state version went up. The old files stay on the drive and are ignored (the
+log says how many at the start); they are the first to be deleted when space is needed. See [[Long conversations]].
 
 **From 0.5.1,** run this once first, in your Project-Neo folder:
 
@@ -143,6 +149,16 @@ echo '* -text' >> .git/info/attributes
 0.5.1 stored five files with Windows line endings while asking git for Linux ones, so its `./neo update` finds them
 "changed by hand" and stops. Nobody changed them; this line tells git to compare them as they are. Versions from 0.6.0
 on ignore such differences by themselves.
+
+**From a version without `./neo`** (before 0.3.0), run these two once, in your Project-Neo folder:
+
+```bash
+git stash && git pull
+./neo setup
+```
+
+(`git stash` puts aside files you may have changed; `git stash pop` brings them back.) Setup finds the models you already
+have and asks before it uses or downloads anything. Starting the server by hand with `server/run.sh` still works.
 
 ## Uninstalling
 

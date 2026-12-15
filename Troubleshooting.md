@@ -58,7 +58,7 @@ after about 22 copies; send `"loop_guard": "off"` for such requests. See [[Loop 
 ## A client times out on a long prompt
 
 Use `stream: true`, or set a long timeout. A non-streamed request answers only when the whole answer is ready. See
-[[OpenAI API]].
+[[API]].
 
 ## Several cards: a request went to another card
 

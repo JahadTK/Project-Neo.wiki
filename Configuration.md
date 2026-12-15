@@ -95,27 +95,40 @@ These are for tests and comparisons; normal use needs none of them. They are rea
 
 | switch | default | what |
 | --- | --- | --- |
-| `SOLO_BATCH` | unset | prompt tokens per forward call, same as `--batch`; unset chooses 2048, 1024 or 512 |
+| `SOLO_BATCH` | unset | prompt tokens per forward call, same as `--batch`; unset chooses 2048, 1024 or 512 (see [[Memory and the n-gram table]]) |
 | `SOLO_LOOP_GUARD` | `nudge` | server default for the loop guard; see [[Loop guard]] |
 | `SOLO_LOOP_ESCALATE` | `8192` | with `nudge`: end the reasoning if a loop goes on this many tokens after detection (0: never) |
-| `SOLO_DRAFT_SET` | `engine/data/draft_set_qwen4.txt` | the MTP draft vocabulary: the 64K tokens the model generates most; empty means token ids 0..65535 |
-| `SOLO_NGRAM` | `ram` | `ssd`: the n-gram table stays on the drive and its rows are read as needed |
+| `SOLO_DRAFT_SET` | `engine/data/draft_set_qwen4.txt` | the MTP draft vocabulary: the 64K tokens the model generates most (`bench/draft_corpus.py`, `bench/draft_set.py`); empty means token ids 0..65535 |
+| `SOLO_NGRAM` | `ram` | `ssd`: the n-gram table stays on the drive and its rows are read as needed; `./neo` sets it from `ngram` |
 | `SOLO_NGRAM_WARM` | `1` | with `SOLO_NGRAM=ram`: page the table and token embedding into the page cache in the background at load; `./neo` sets it from `ngram_warm` |
 | `SOLO_CALIBRATE` | `1` | measure draft costs at load; `0` uses fixed costs, for repeatable drafting in A/B tests of outputs |
-| `SOLO_GEMM_H2` | `1` | half2 prompt GEMM; `0` restores the fp32 GEMM |
+| `SOLO_GEMM_H2` | `1` | half2 prompt GEMM (see [[Numerics]]); `0` restores the fp32 GEMM |
 | `SOLO_GEMM_N` | `1` | the k_gemmN family of prompt GEMMs; `0` restores the earlier half2 kernel |
 | `SOLO_HALF2` | `1` | half2 for verify windows of 2-16 tokens; `0` restores fp32 |
+| `SOLO_LS_MVS` | `1` | (0.7.0) verify windows of 2-16 tokens on the lane-sliced matrices: activations staged in shared memory, 16 columns in one pass. The same results as `0`, the earlier kernels in parts of 8 |
+| `SOLO_MVS_H16` | `1` | (0.7.0) with `SOLO_LS_MVS`: fp16 partial sums of 16 products (two 8-value groups) before the fp32 conversion; `0` restores 8, the 0.6.2 numbers bit for bit. See below |
+| `SOLO_MVS_R` | `0` | (0.7.0) with `SOLO_LS_MVS`: force 1, 2 or 4 matrix rows per warp (4 only up to 8 columns), for tests; `0` chooses by column count and matrix height |
 | `SOLO_ATTN_S`, `SOLO_GDN2` | `1` | sparse prompt attention and the two-kernel prompt GDN; `0` restores the older kernels |
 | `SOLO_GN_L`, `SOLO_GN_D64`, `SOLO_GN_D128`, `SOLO_GN_Q128`, `SOLO_GN_KSD`, `SOLO_D2L` | `1` | newer prompt GEMM kernels, tile sizes and weight layouts; `0` turns each off |
 | `SOLO_ETINY` | `8` | a separate GEMM for expert tiles of at most this many tokens; `0` turns it off |
-| `SOLO_ATTN_CELLS` | `80` | selected cells per block in the decode attention; `0` splits the work by position, as before |
+| `SOLO_ATTN_CELLS` | `80` | selected cells per block in the decode attention (see [[Numerics]]); `0` splits the work by position, as before |
 | `SOLO_IDX_T`, `SOLO_GDN4`, `SOLO_HC_TAIL`, `SOLO_MTP_KV` | `1` | the newer indexer, decode GDN, decode hc chain and MTP catch-up; `0` restores the older ones |
 | `NEO_GPUS` | unset | the cards for `server/run_unity.sh` when `--gpus` is not given; `./neo` sets it |
 | `NEO_POOL_DEBUG` | unset | `1` logs every routing decision and handover to the server log |
-| `SOLO_VISION_MAX_TOKENS` | `480` | the most tokens one image becomes; `./neo` sets it from `image_max_tokens` |
+| `SOLO_VISION_MAX_TOKENS` | `480` | the most tokens one image becomes; `./neo` sets it from `image_max_tokens` (see [[Images]]) |
 | `SOLO_VISION_MAX_PIXELS` | `50000000` | the largest image accepted, in pixels |
 | `SOLO_VIS_THREADS` | physical cores | threads of the image encoder; `./neo` sets it from `image_threads` when that is not `auto` |
 | `SOLO_VIS_ISA` | unset | `avx2` or `scalar`: a lower instruction set for the image encoder than the CPU has, for comparisons |
 | `SOLO_VIS_PROF` | unset | `1`: the image encoder's time per part (matmuls, attention, the rest) in the server log |
 
 `engine/build/solo_cli` runs the engine without the server (prompt logits, greedy generation, timing, perplexity).
+
+### `SOLO_MVS_H16`
+
+0.7.0's faster decode comes from the drafting windows' new kernel (`SOLO_LS_MVS`) and its 16-product fp16 partial sums
+(`SOLO_MVS_H16`). The partial sums are a numeric change, taken after quality gates: full-text perplexity on Vim's
+`version9.txt` is 3.3832 one token at a time, 3.3797 in 4-token drafting windows with H16, and 3.3825 with
+`SOLO_MVS_H16=0` (ggml-cuda source: 2.2020, 2.1993, 2.2007); needles 3/3. `SOLO_MVS_H16=0` gives 0.6.2's arithmetic bit for
+bit. Like every `SOLO_*` switch that changes results, it is part of the fingerprint
+of stored conversations: a server started with it does not continue conversations stored without it, and the other way
+round (see [[Long conversations]]). Details: [[Numerics]].

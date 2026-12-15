@@ -22,20 +22,15 @@ several-card server, also on one card, with the cards numbered as `nvidia-smi` n
 
 ## What it gives you
 
-N identical conversations at once, one per card, 64K context, greedy, the mean of two clean runs:
+N identical conversations at once, one per card, 64K context, greedy (`bench/cards.py`), 0.7.0, two runs each. Each cell
+is the decode rate of each conversation / the sum of the decode rates, in tokens/s:
 
-| cards | conversations at once | decode rate of each | sum of the decode rates |
-| --- | ---: | ---: | ---: |
-| fresh text, 300-token answers | | | |
-| 1 | 1 | 100.9 tokens/s | 100.7 tokens/s |
-| 2 | 2 | 101.1 tokens/s | 201.5 tokens/s (2.00x) |
-| 3 | 3 | 101.8 tokens/s | 304.3 tokens/s (3.02x) |
-| a long answer, 2,048 tokens | | | |
-| 1 | 1 | 94.3 tokens/s | 94.3 tokens/s |
-| 2 | 2 | 94.7 tokens/s | 189.3 tokens/s (2.01x) |
-| 3 | 3 | 94.5 tokens/s | 283.4 tokens/s (3.01x) |
+| answer | 1 card | 2 cards | 3 cards |
+| --- | --- | --- | --- |
+| fresh text, 300 tokens | 108.2 / 108.0 | 108.1 / 215.9 | 107.6 / 322.0 (2.98x) |
+| a long answer, 2,048 tokens | 99.3 / 99.3 | 98.0 / 195.9 | 97.9 / 293.7 |
 
-What the two columns mean, and what is left out of both:
+What the two figures mean, and what is left out of both:
 
 - **decode rate** is what one answer is written at: the tokens it generated divided by the time spent generating them,
   measured per request by the server. Prompt reading is not in it. It is the same on one card and on three, because a
@@ -43,16 +38,25 @@ What the two columns mean, and what is left out of both:
 - **sum of the decode rates** is what all the cards write together: every token generated inside the common decode
   window, divided by the window's length. The window runs from the moment the last conversation produced its first token
   to the moment the first one produced its last, so all of them are decoding and none is reading its prompt.
-- **prompt reading** is a separate rate (prompt tokens over the time to the first token) and is in neither column.
+- **prompt reading** is a separate rate (prompt tokens over the time to the first token) and is in neither column; see
+  [[Performance]] for long prompts.
 
-> **Correction (0.5.1).** 0.5.0 gave 275 tokens/s for three cards. That figure was tokens over wall time with prompt
-> reading counted in, not the decode rates summed. Measured properly, the decode rates of three cards sum to 304 tokens/s
-> on the fresh test (283 on a long answer). End to end, prompt reading included, the same fresh test gives 271.
+Measured end to end instead (all tokens over the wall time, prompt reading included), the figure is lower, because each
+round also waits for the prompts to be read. The figures before 0.7.0, the end-to-end figure, and the correction of
+0.5.0's 275 tokens/s are on [[Performance]].
 
 ![Decode rate of each conversation and the sum of the decode rates as the cards are added](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-scaling.png)
 
 **The cards add decode rate, not speed to a single answer.** One conversation on three cards is written at the same
-~101 tokens/s as on one card.
+~108 tokens/s as on one card.
+
+The third card of the test machine sits on PCIe x8 and is as fast as the two on x16. Greedy answers can occasionally
+differ by a few words between cards in the fresh case, through drafting (see [[Numerics]]); the token counts stay the
+same.
+
+The measurements are from three cards because that is how many the test machine has; there is no limit in the server.
+Each card is one worker thread with its own copy of the model, so the sum of the decode rates grows with the number of
+cards until the computer runs out of cards, PCIe lanes or memory for the shared conversation store.
 
 With more conversations than cards they wait their turn, and the cards still add up.
 
@@ -64,6 +68,10 @@ A conversation parked on a card that is now busy with another one is **handed to
 | --- | ---: | ---: |
 | 50,000 tokens | 7 ms | none (50,049 tokens reused) |
 | 250,000 tokens | 35 ms | none (250,049 tokens reused) |
+
+![A conversation moves to a free card](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-handover.png)
+
+The move itself, from `/stats`, with a 768K context on two cards.
 
 The answer is the same as if the conversation had never moved. If it cannot be handed over (it was evicted, or too little of
 it matches), the new card reads the prompt again: correct, just slower.
