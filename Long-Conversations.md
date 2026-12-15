@@ -40,7 +40,8 @@ reading it again: coming back to 105K tokens takes about half a second instead o
 long system prompt share it. One answer is still written at a time per card.
 
 - `conversations_ram`: how much memory they may take, in GB. `auto` (default) is half of what is left next to the n-gram
-  table and the system; `0` turns it off. The one unused for longest goes first.
+  table and the system; `0` turns it off. The one unused for longest goes first, on any card (since 0.8.0; before, a card
+  short of memory gave up its own conversations first, however recent).
 - `conversations_disk`: GB on the drive for those that no longer fit; `0` (default) is off. These **survive a restart**. The
   files hold the text of your conversations, readable only by you; they are in `.neo/conversations` or
   `conversations_folder`. With several cards they share that one place, so a stored conversation continues on whichever
@@ -52,14 +53,24 @@ long system prompt share it. One answer is still written at a time per card.
 
 `GET /stats` shows what is set aside. Continued answers are the same as if the conversation had never been set aside.
 
+**How fast the drive needs to be.** A 97K-token conversation is 1.6 GB on the drive. Measured from a cold start (the files
+not in memory): storing it took 3.6 s, and continuing it 3.7 s on a SATA SSD (Crucial MX500) and 1.9 s on an NVMe SSD,
+against 110 s to read it again. Its next answers were the same as those of the same conversation never stored. A SATA SSD
+is fine; a hard disk was not measured.
+
 ### Stored conversations and new versions
 
 A stored conversation holds state that depends on the engine's arithmetic: its K/V rows, index keys and recurrent state.
-Each file carries a fingerprint of everything those bits depend on: the model file, the engine's arithmetic version, the
-batch, and the engine switches that change results (`SOLO_*`; not those that only say where things are kept or how much
+Each file carries a fingerprint of everything those bits depend on: the model file, the engine's arithmetic, the batch, and
+the engine switches that change results (`SOLO_*`; not those that only say where things are kept or how much
 is logged). A file whose fingerprint does not match is not continued: the conversation is read again when it comes back.
 Such files stay on the drive and are ignored (the log says how many at the start), and they are the first to be deleted
 when space is needed.
+
+The arithmetic is measured, not numbered by hand (since 0.8.0): at load, each card runs a fixed 304-token input through
+the paths that write what is stored and hashes the K/V rows, index keys and recurrent state it leaves (under a second). Any
+change of the engine that alters a stored bit changes that hash, so the conversations an earlier version stored are read
+again, and a version that leaves every bit alone keeps them.
 
 - **0.7.0** changed the arithmetic of drafting windows (16-product fp16 partial sums, see [[Numerics]]), so
   **conversations stored by 0.6.2 are read again, not continued**. The same goes for a server started with
