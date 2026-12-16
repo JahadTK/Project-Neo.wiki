@@ -3,6 +3,37 @@
 All numbers are from Tesla P100-PCIE-16GB cards at stock clocks (1328 MHz, 175 W limit), tokens per second, unless stated
 otherwise.
 
+## 0.9.0 against 0.8.0, one card
+
+Four runs each, 0.8.0 and 0.9.0 alternating on one card, a fresh server per run, prompt reading measured first and the
+clocks logged:
+
+| test | 0.8.0 | 0.9.0 | change |
+| --- | ---: | ---: | ---: |
+| prompt reading, 4K / 15K / 64K tokens | 897 / 896 / 894 | 1033 / 1046 / 1052 | +15 / +17 / +18% |
+| decode, fresh text (`bench.py`) | 109.2 | 109.2 | unchanged |
+| decode after a 16.9K-token prompt | 110.0 | 109.8 | within noise |
+| drafting tasks, at the start of the context / at ~15K tokens | 119.6 / 104.9 | 119.7 / 104.8 | within noise |
+| a code edit at temperature 1.0 (long drafts) / greedy | 182.6 / 200.9 | 182.9 / 201.1 | within noise |
+
+While it reads, 0.9.0 keeps the card busier, and at the 175 W limit the card answers with a lower clock: about 1,254 MHz
+on average against 1,280 for 0.8.0, both at 77 to 78 °C. The figures above are with that included.
+
+Decode after a 60K-token prompt, 512 tokens, ten runs each: 134.4 and 134.3 tokens/s, with the same text.
+
+Where it comes from: new kernels for the prompt's matrix products, its attention and its recurrent layers, with the same
+bits as before: [[Numerics]]. Writing uses none of them.
+
+**Smaller chunks.** Prompts are read 2,048 tokens at a time, or fewer with the `batch` setting or a very large context;
+4,096 only with `NEO_BATCH`. On a hotter card (80 °C), a 15K-token prompt, two runs each:
+
+| tokens per chunk | 0.8.0 | 0.9.0 | change |
+| ---: | ---: | ---: | ---: |
+| 512 | 693 | 761 | +10% |
+| 1,024 | 858 | 986 | +15% |
+| 2,048 (the default) | 895 | 1048 | +17% |
+| 4,096 | 934 | 1109 | +19% |
+
 ## 0.8.0 against 0.7.0, one card
 
 Four runs each, 0.7.0 and 0.8.0 alternating on one card, a fresh server per run, prompt reading measured first and the
@@ -46,15 +77,23 @@ gates, and `NEO_MVS_H16=0` for 0.6.2's arithmetic: [[Numerics]].
 
 ## Several cards
 
-N identical conversations at once, one per card, 64K context, greedy (`bench/cards.py`), 0.8.0, two runs each. Each
-cell is the decode rate of each conversation / the sum of the decode rates:
+N identical conversations (or prompts) at once, one per card, 64K context, greedy (`bench/cards.py`), 0.9.0. Each
+cell is the rate of each conversation or prompt / the sum of the rates:
 
-| answer | 1 card | 2 cards | 3 cards |
+| | 1 card | 2 cards | 3 cards |
 | --- | --- | --- | --- |
-| fresh text, 300 tokens | 108.5 / 108.4 | 108.9 / 217.4 | 108.1 / 323.6 (2.99x) |
-| a long answer, 2,048 tokens | 97.9 / 97.9 | 99.4 / 198.8 | 98.2 / 294.5 |
+| writing, fresh text, 300 tokens | 108.4 / 108.2 | 108.6 / 216.9 | 108.6 / 325.0 (3.00x) |
+| writing a long answer, 2,048 tokens | 99.0 / 99.0 | 98.6 / 197.2 | 99.0 / 297.0 |
+| reading a fresh 60K-token prompt | 1051 / 1051 | 1050 / 2099 | 1045 / 3135 (2.98x) |
 
-0.7.0's, the same way: fresh text 108.5 / 108.3, 108.6 / 216.7 and 108.5 / 324.4 on 1, 2 and 3 cards; long answers 98.7 / 98.7, 98.6 / 197.2 and 99.3 / 298.0. The chart below shows 0.7.0's figures.
+0.8.0's, in the same runs: fresh text 108.0 / 107.9, 108.6 / 217.1 and 108.1 / 323.7 on 1, 2 and 3 cards; long answers 98.3 / 98.3, 98.9 / 197.8
+and 97.9 / 293.7.
+
+0.7.0's, the same way: fresh text 108.5 / 108.3, 108.6 / 216.7 and 108.5 / 324.4; long answers 98.7 / 98.7, 98.6 / 197.2 and
+99.3 / 298.0.
+
+Prompt reading, 0.8.0's: 896 / 896, 899 / 1799 and 889 / 2668. Three runs each, two prompts a run; every card reads the same
+fresh text at the same moment. The second card of the test machine runs hottest (80 °C) and so at a lower clock than the others.
 
 Long answers gained less from 0.7.0 (4 to 5.5%) than fresh text (7 to 8%).
 
@@ -64,9 +103,11 @@ Long answers gained less from 0.7.0 (4 to 5.5%) than fresh text (7 to 8%).
 - **sum of the decode rates** is what all the cards write together: every token generated inside the common decode
   window, divided by the window's length. The window runs from the moment the last conversation produced its first token
   to the moment the first one produced its last, so all of them are decoding and none is reading its prompt.
-- **prompt reading** is a separate rate (prompt tokens over the time to the first token) and is in neither column.
+- **prompt reading** is a separate rate (prompt tokens over the time spent reading them) and is in neither of the writing
+  rows. Its sum is the tokens all cards read inside the common reading window (from the last card's start to the first
+  one's end) over that window's length.
 
-![Decode rate of each conversation and the sum of the decode rates as the cards are added](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-scaling.png)
+![Writing and prompt reading on one, two and three cards: the rate of each conversation or prompt, and the sum](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-scaling.png)
 
 See [[Several cards]].
 
@@ -219,5 +260,6 @@ slightly lower on both texts. The speed is the same within 1.5%, as it should be
 
 - Decode is about 108 tokens/s on one card for fresh text, about 99 for a long answer; each card adds its own decode rate
   (about 320 tokens/s summed on three), not speed to a single answer.
-- Reading a long prompt is fast (about 890 tokens/s), but a very long prompt still takes time: 60K tokens about a minute.
+- Reading a long prompt is fast (about 1,040 tokens/s), but a very long prompt still takes time: 60K tokens just under a
+  minute.
 - With `ngram = drive`, expect a few percent less while the table is cold. See [[Memory and the n-gram table]].

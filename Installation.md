@@ -37,7 +37,7 @@ Setup asks a few questions and does the rest:
 7. **image input** (PNG, JPEG and WebP in chat messages, off by default): it needs the image projector, a 0.9 GB download, and
    about 2 GB of memory; text answers are the same either way. See [[Images]].
 
-Then it downloads the ready-made engine (26 MB), the server's Python packages and the model (56.5 GB, or whatever part of
+Then it downloads the ready-made engine (37.5 MB), the server's Python packages and the model (56.5 GB, or whatever part of
 it you do not have yet, plus the image projector if you turned images on), checks everything, starts the server and tests it. **No compiler and no CUDA toolkit are
 needed.** If it is interrupted, run it again and it continues.
 

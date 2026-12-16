@@ -32,7 +32,7 @@
 | `./neo` itself | `python3 setup/tests/test_setup.py` |
 | the update check | `python3 server/tests/test_updates.py` (a stand-in for GitHub's API) |
 | the Hardware tab | `sudo python3 server/tests/hardware_live.py` on a machine without other fan or clock tools; `--dry` changes nothing |
-| the engine | the targets in `engine/tests/`, built by CMake (among them `test_logprobs` against a CPU reference, `test_sample`, and `path_kl` for perplexity and KL of a forward path) |
+| the engine | the targets in `engine/tests/`, built by CMake (among them `test_restore`, which compares a conversation taken up by another process byte for byte with one that went on, `test_logprobs` against a CPU reference, `test_sample`, and `path_kl` for perplexity and KL of a forward path) |
 
 On GitHub, every push and pull request runs the tests that need no card (`.github/workflows/tests.yml`): setup, the pool,
 tool calls, images, the Anthropic API, the update check, the `NEO_*` names (`server/tests/test_env_names.py`:

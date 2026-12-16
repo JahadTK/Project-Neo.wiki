@@ -133,6 +133,13 @@ names for it.
 | `NEO_HC_TAIL_MAX` | `16` | (0.8.0) drafting windows of up to this many tokens run the hc chain in the persistent fp32 kernel; `8` is 0.7.0's limit (windows of 9-16 then took the three-launch path). See [[Numerics]] |
 | `NEO_MVS_9` | `1` | (0.8.0) windows of 9 tokens in one 9-column pass on the lane-sliced matrices (half2 for all 9, like 10-16); `0` is 0.7.0's 8 columns plus the 9th on the single-column fp32 kernel. **`NEO_HC_TAIL_MAX=8 NEO_MVS_9=0` together give 0.7.0's decode arithmetic bit for bit** |
 | `NEO_COMBINE4`, `NEO_ATTN_PF`, `NEO_ROW1`, `NEO_UP_EV`, `NEO_MTP_ROWS` | `1` | (0.8.0) prompt-path changes that give the same bits: the expert combine with four values per thread, the next K/V tile of sparse prompt attention requested before the current one is used, one-row F32 matrices without the tiled GEMM, rows gathered while the MTP catch-up runs and reused by it; `0` turns each off |
+| `NEO_GN_C` | `1` | (0.9.0) the prompt GEMM `k_gemmC` for the lane-sliced dense matrices (Q4_K, Q5_K, Q6_K, IQ4_XS), from 256 tokens a chunk on; `0` goes back to 0.8.0's `k_gemmL`. Same bits |
+| `NEO_GN_CQ` | `1` | (0.9.0) the same for the Q8_0 matrices (hc mixers, shared expert) |
+| `NEO_GN_CE` | `1` | (0.9.0) the same for the expert matrices, in tiles of 64 tokens, from 768 tokens a chunk on |
+| `NEO_XH_REUSE` | `1` | (0.9.0) the fp16 form of a prompt GEMM's activations is made once and used again by the next matrix that reads the same ones (the experts' gate and up, the shared expert's gate and up); `0` makes it for every matrix. Same bits |
+| `NEO_HC_NORM_PREP` | `1` | (0.9.0, with `NEO_XH_REUSE`) the hc post-norm of a prompt writes that fp16 form in the same pass. Same bits |
+| `NEO_ATTN_C` | `1` | (0.9.0) sparse prompt attention in `k_qsa_attend_c`; `0` goes back to 0.8.0's kernel (`NEO_ATTN_S`, `NEO_ATTN_PF`). Same bits |
+| `NEO_GDN_CONV8`, `NEO_GDN_AHEAD` | `1` | (0.9.0) the prompt GDN's convolution takes 8 tokens' inputs at once, and its delta rule loads the next token's inputs while it works on the current one; `0` turns each off. Same bits |
 | `NEO_ARITH_PROBE` | `1` | (0.8.0) the arithmetic probe at load, about 1 s per card (see [[Long conversations]]); `0` skips it, and then no stored conversation is continued |
 | `NEO_ATTN_S`, `NEO_GDN2` | `1` | sparse prompt attention and the two-kernel prompt GDN; `0` restores the older kernels |
 | `NEO_GN_L`, `NEO_GN_D64`, `NEO_GN_D128`, `NEO_GN_Q128`, `NEO_GN_KSD`, `NEO_D2L` | `1` | newer prompt GEMM kernels, tile sizes and weight layouts; `0` turns each off |

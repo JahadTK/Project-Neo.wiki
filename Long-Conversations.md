@@ -8,7 +8,7 @@
 The context can be **64K, 128K, 256K, 512K, 768K or 1M** (1,048,576 tokens, the model's own limit; since 0.8.0). The newest part of the conversation is on the card; older parts are in
 the computer's memory and are read from there as they are needed. Short prompts are as fast as with 64K.
 
-With the context really full, measured once each while other jobs were running:
+With the context really full, measured once each while other jobs were running, before 0.9.0 made reading faster:
 
 | tokens already in the conversation | reading | writing |
 | --- | ---: | ---: |
@@ -28,9 +28,12 @@ Reading 760K tokens at once takes 17 minutes. Codes hidden at four depths of a p
 of 4 times.
 
 **1M.** With a 1M context the card reads prompts 512 tokens at a time instead of 2,048 (the larger chunks do not fit next
-to the index of a 1M context), and keeps 5.4K tokens of each layer when the context is full. A prompt of 1,003,754 tokens
-was read in 36.5 minutes (458 tokens a second), and codes hidden at four depths of it (2, 33, 66 and 97%) were found 4 out
-of 4 times. A full 1M conversation takes about 16 GB of system memory besides the n-gram table (14 GB of it the
+to the index of a 1M context), and keeps 7.7K tokens of each layer when the context is full. With 0.9.0 a prompt of 992,966
+tokens was read in 31 to 34 minutes (488 to 529 tokens a second, on three cards at the same time), and codes hidden at
+four depths of it (2, 33, 66 and 97%) were found 4 out of 4 times: when it was read, when it came back from memory after
+other conversations, and after a restart, when it came back from the drive (14 GB on a SATA SSD) in 34 to 37
+seconds. **0.8.0 as released does not start with a 1M context** (it lacks about a megabyte of VRAM); there,
+`./neo config context 1047552` starts. A full 1M conversation takes about 16 GB of system memory besides the n-gram table (14 GB of it the
 conversation itself), so about 58 GB with the table in memory.
 
 ## Several conversations at once
@@ -57,7 +60,10 @@ same long document) continues from the last state snapshot before the point wher
 ./neo config conversations_disk 50
 ```
 
-`GET /stats` shows what is set aside. Continued answers are the same as if the conversation had never been set aside.
+`GET /stats` shows what is set aside. A continued conversation goes on from exactly the same state as if it had never
+been set aside (after a restart or a move to another card: since 0.9.0, see [below](#stored-conversations-and-new-versions)).
+With drafting on, a long answer can still differ by a word after a restart, because draft lengths follow costs
+measured at each start (see [[Numerics]]).
 
 **How fast the drive needs to be.** A 97K-token conversation is 1.6 GB on the drive. Measured from a cold start (the files
 not in memory): storing it took 3.6 s, and continuing it 3.7 s on a SATA SSD (Crucial MX500) and 1.9 s on an NVMe SSD,
@@ -80,6 +86,14 @@ nothing stored is continued). Any
 change of the engine that alters a stored bit changes that hash, so the conversations an earlier version stored are read
 again, and a version that leaves every bit alone keeps them.
 
+- **0.9.0** changes no arithmetic, so **conversations stored by 0.8.0 are continued**. It also fixes a fault in how a
+  restored conversation went on, in every version from 0.6.0 to 0.8.0: if it had ended inside a block of 4 tokens, and the
+  server had been restarted (or the conversation had moved to a card that had not read that far), that one block got a
+  wrong index key. The K/V rows and the recurrent state were right, and the effect was small, a few words of an answer
+  at most in what was measured, but the answer was not always the one the conversation would have given without the
+  restart. Now the rows, keys, state and logits are the same byte for byte (`engine/tests/test_restore.cu`), also checked
+  with a conversation of 151K tokens. A key that an earlier version stored wrongly stays as it is until that
+  conversation is read again.
 - **0.8.0** changed the arithmetic of drafting windows of 9 to 16 tokens (see [[Numerics]]), so **conversations stored by
   0.7.0 are read again, not continued**; so are those stored with the default by a server started with
   `NEO_HC_TAIL_MAX=8 NEO_MVS_9=0`, and the other way round. Checked: 0.7.0's conversation read again by 0.8.0, 0.8.0's

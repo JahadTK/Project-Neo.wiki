@@ -28,6 +28,40 @@ been verified.
   The weights decode exactly to fp16 integers. Block scales, Q4_K/Q5_K mins (with fp32 activation sums), the sums across
   lanes and the row sums stay fp32.
 
+## 0.9.0: faster prompt reading, the same bits
+
+0.9.0 reads prompts with new kernels, and **no result changes by a single bit**: there was nothing to gate, only to
+compare. Each kernel does the same products in the same order as the one it replaces and differs in how the numbers get
+to the arithmetic:
+
+- **The prompt GEMMs** (`k_gemmC`, `NEO_GN_C`, `NEO_GN_CQ`, `NEO_GN_CE`). Measurements showed the earlier kernel,
+  `k_gemmL`, held up by the number of instructions it issues and not by waiting for memory, and that many of those were
+  neither products nor sums. The new one decodes weights with fewer instructions, loads them where the compiler does not
+  have to wait for them, and gives every thread the same amount of work between barriers. What decides the bits is kept:
+  the decoded fp16 weights and activations (both exact or rounded as before), one half2 partial sum per output with the
+  even k in one half and the odd k in the other, its conversion to fp32 after the same number of products (every 32 k, or
+  every 16 for the types with larger values), the same fused multiply-add into the fp32 sum in the same k order, the same
+  rescale every 256 k and the same split of K.
+- **The activations' fp16 form** is made once where two matrices read the same activations (`NEO_XH_REUSE`), and for the hc
+  mixers in the norm that writes them (`NEO_HC_NORM_PREP`): the same scale, the same rounding, fewer passes.
+- **Prompt attention** (`NEO_ATTN_C`): for each score the same 8 chains of 32 products, added as the same tree, the same
+  softmax update every 256 keys and the same order of the sums over the values. Query values stay in registers, and each
+  cache row is read in three 16-byte pieces instead of nine small loads.
+- **The GDN's convolution and delta rule** (`NEO_GDN_CONV8`, `NEO_GDN_AHEAD`): inputs are asked for before they are needed.
+  The sums are the same lines of code.
+
+Checked:
+
+| check, 0.8.0 against 0.9.0 | result |
+| --- | --- |
+| the prompt GEMMs on the model's real weights, 16 chunk lengths from 17 to 4,096 tokens | 2.5 billion outputs, none differ |
+| prompt attention on random rows, with and without K/V streaming | none differ |
+| prompt logits and greedy tokens, prompts of 3K and 20K tokens read in chunks of 100 to 4,096, K/V streaming on and off | 32 of 32 identical |
+| the golden answers, K/V streaming on and off, and with every new switch at `0` | 28 of 28 identical |
+| answers about images (four requests, six pictures) | identical |
+| the arithmetic probe at load | the same hash, so 0.8.0's stored conversations are continued |Each switch set to `0` runs 0.8.0's kernel, with the same results. Windows of up to 16 tokens, so all of writing and
+drafting, use none of these kernels.
+
 ## 0.8.0: drafting windows of 9 to 16 tokens
 
 Two changes make windows of 9 to 16 tokens (long n-gram drafts, mostly in code and edits) take the same kind of path as
@@ -148,7 +182,8 @@ it: conversations stored by 0.6.2 are read again, not continued (see [[Long conv
 ## What has been verified
 
 All figures below are the **0.5.0 release build** (0.5.1 uses the same engine, unchanged), unless a row says otherwise.
-0.7.0's and 0.8.0's own gates are [above](#080-drafting-windows-of-9-to-16-tokens).
+0.7.0's and 0.8.0's own gates are [above](#080-drafting-windows-of-9-to-16-tokens), and so are
+[0.9.0's comparisons](#090-faster-prompt-reading-the-same-bits), which found no differing bit.
 
 | check | result |
 | --- | --- |
