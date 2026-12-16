@@ -13,7 +13,8 @@ It has three tabs: **Monitor**, **Advanced** and **Hardware**.
 - what the cards write now and how fast prompts were read, drafting, and parked conversations;
 - the processor, memory, the drives (how full the space for stored conversations is, and their activity) and power (cards
   and processor, and tokens per watt-hour);
-- every card in the computer, in number order: Project Neo's cards solid, the others dashed;
+- every card in the computer, in number order: Project Neo's cards solid, the others dashed. With [[Several conversations]] on a card, how many
+  of its slots are busy and what each is doing;
 - the queue, the latest requests (click one for its details, or open the last 100), and a timeline of what each card did
   over the last 1 to 60 minutes.
 
@@ -38,6 +39,17 @@ The **Cards** setting on the Advanced tab does the same, one card at a time, and
 The settings of `neo.conf`, each with an explanation. Some apply at once; a setting marked *restart* waits for **"Apply
 and restart"**. Which is which: [[Configuration]].
 
+Under "Conversations", since 0.10.0:
+
+| on the page | setting | applies |
+| --- | --- | --- |
+| At once on each card | `slots` | restart |
+| When one reads and others write | `balance` | at once |
+| When several prompts wait | `prompt_order` | at once |
+| Kept for apps to continue | `responses_mb` | at once |
+
+The two in the middle do nothing while a card serves one conversation at a time. See [[Several conversations]].
+
 More engine options (drafting, the loop guard, prompt reading, image limits, the model name apps see) are under **"More
 engine options"**. The server's log is at the bottom.
 
@@ -51,10 +63,12 @@ looks by itself. Without a network, or when GitHub's limit of 60 questions an ho
 If no answer is being written and no conversation is parked, the server restarts at once. Otherwise the page asks first:
 
 - **restart after the answers** in progress are finished (new requests are turned away until it is back), or **now**
-  (the answers in progress stop);
+  (the answers in progress are cut off, and their clients get an error that says so);
 - whether to **store the parked conversations on the drive**, so they continue afterwards without being read again (those
   of 2,048 tokens or more). With storing on the drive off, parked conversations are lost by the restart and read again
   when they come back.
+
+In 0.9.0 and earlier a restart from the page lost the conversations it said it kept; `./neo restart` did not. 0.10.0 fixes that.
 
 The page reconnects by itself when the server is back. A server that was not started by `./neo` can save settings from the
 page, but not restart; restart it yourself.

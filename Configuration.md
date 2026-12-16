@@ -18,13 +18,17 @@ The [[Web page]]'s Advanced tab shows the same settings, each with an explanatio
 | `projector_file` | *(empty)* | the image projector's file, if it is not next to the model |
 | `gpus` | `0` | which cards, by the numbers `nvidia-smi` shows: one (`0`) or as many as the computer has (`0,1,2,...`). They share one port and one model; see [[Several cards]] |
 | `context` | `65536` | context in tokens: 64K, 128K, 256K, 512K, 768K or 1M. What does not fit on the card stays in memory; see [[Long conversations]] |
+| `slots` | `1` | conversations at once on each card: `1` (the others wait their turn) to `4`. Each has the whole context; what does not fit is refused. See [[Several conversations]] |
+| `balance` | `balanced` | with several slots, when one reads a prompt while others write, who goes first: `writing`, `balanced` or `reading` |
+| `prompt_order` | `shortest` | with several slots, when several prompts wait to be read: `shortest` (the least left first), `turns` (a part of each in turn) or `order` (one after the other) |
 | `conversations_ram` | `auto` | memory for conversations that are set aside, in GB: `auto`, `0` (off) or a number |
 | `conversations_disk` | `0` | drive space for those that no longer fit, in GB. `0` is off. The files hold their text |
 | `conversations_folder` | *(empty)* | where those files go (default `.neo/conversations`) |
+| `responses_mb` | `64` | memory for responses kept for `previous_response_id` ([Responses API](API#stored-responses)), in MB, the oldest given up first; never on the drive. `0`: none are kept |
 | `port` | `8094` | the port the server listens on |
 | `host` | `127.0.0.1` | `127.0.0.1`: only this computer. `0.0.0.0`: the whole network (an `api_key` is advised) |
 | `api_key` | *(empty)* | clients must send it as `Authorization: Bearer KEY`. Empty: no key |
-| `reasoning` | `xhigh` | default reasoning effort: `off`, `low`, `high` or `xhigh`. A request can choose its own |
+| `reasoning` | `xhigh` | default reasoning effort: `off`, `low`, `high` or `xhigh`. A request can choose its own. On the Messages API it applies only to requests that ask for thinking ([since 0.10.0](API#reasoning-in-the-messages-api)) |
 | `extra_args` | *(empty)* | more options for `server/neo_server.py` (see its `--help`) |
 
 ### Engine options (0.6.0)
@@ -39,7 +43,7 @@ Drafting, the loop guard, prompt reading, images and the server. On the web page
 | `loop_escalate` | `8192` | with `nudge`: tokens a loop may go on after the nudge before the reasoning is ended; `0`: never |
 | `batch` | `auto` | prompt tokens read per step: `auto`, `2048`, `1024` or `512`. Smaller leaves more VRAM for context, and reads more slowly |
 | `alias` | `qwen4-35b-a3b` | the model name the API reports |
-| `stop_grace` | `8` | seconds a running answer gets to finish when the server stops |
+| `stop_grace` | `8` | seconds a running answer gets to finish when the server stops; after that it is cut off and its client is told |
 | `ngram_warm` | `on` | with the n-gram table in memory: load it in the background at start (`on`), or as it is needed (`off`) |
 | `image_fetch` | `off` | images given as http(s) addresses: `on` fetches them, `off` accepts only images sent with the request |
 | `image_max_mb` | `20` | the largest image file accepted, in MB (1 to 200) |
@@ -49,8 +53,10 @@ Drafting, the loop guard, prompt reading, images and the server. On the web page
 
 ### Which apply without a restart
 
-On the web page these apply at once: `reasoning`, `api_key`, `alias`, `loop_guard`, `loop_escalate`, `image_fetch` and
-`image_max_mb`, and since 0.6.1 `gpus` (the Cards setting: a card is added or taken off while the others keep serving). Every other setting waits for "Apply and restart", or `./neo restart`. See [[Web page]] for what the page
+On the web page these apply at once: `reasoning`, `api_key`, `alias`, `loop_guard`, `loop_escalate`, `image_fetch`,
+`image_max_mb`, `balance`, `prompt_order` and `responses_mb`, and `gpus` (the Cards setting: a card is added or taken off while the others
+keep serving). Every other setting waits for "Apply and restart". Changed with `./neo config` or in the file, every setting waits for
+`./neo restart`. See [[Web page]] for what the page
 asks before it restarts.
 
 ## Notes on the ones that matter
@@ -69,6 +75,12 @@ needs `./neo restart`. See [[Several cards]].
 64K by default. Larger contexts cost system memory, not card memory: the newest part of the conversation stays on the card
 and older parts are read from the computer's memory as they are needed. A full 768K conversation takes about 10 GB of
 memory besides the n-gram table. See [[Long conversations]].
+
+### `slots`
+
+1 by default: one request at a time on each card. With 2 to 4, a card serves that many side by side, each with the whole
+context. Of the sizes setup offers, 2 and 3 slots go up to 256K and 4 up to 128K; `./neo config` says what fits when something does not.
+What it gains, and when it does not: [[Several conversations]].
 
 ### `ngram`
 
@@ -106,11 +118,13 @@ Until 0.7.0 the switches and two of the files carried the project's early name. 
 | log lines starting `solo:` | `neo:` |
 | `owned_by: "solo-p100"` in `/v1/models` | `"project-neo"` |
 
-**The old names still work in 0.8 and 0.9**, and 0.10.0 drops them. A `SOLO_X` that is set counts as `NEO_X` (if both are
-set, `NEO_X` is used), and the server's log says so once for each: `neo: SOLO_PARK_GB is now called NEO_PARK_GB; the old
-name works until 0.10.0`. `server/solo_server.py` starts `neo_server.py`, the build makes a `solo_cli` copy and a
-`libsolo_api.so` link, and the release file carries that link too. The functions of the engine's C API (`solo_open`,
-`solo_prefill`, ...) keep their names: they are an interface between the server and its library, not something to type.
+**The old names are gone in 0.10.0.** They still worked in 0.8 and 0.9. If you set such a switch yourself, in a shell profile, a script
+or a service file, rename it: `SOLO_X` becomes `NEO_X`, and the value stays the same. One that is still set has no effect, and
+the server's log has a line for each: `neo: SOLO_PARK_GB is set but not read any more; its name is NEO_PARK_GB`
+(`./neo logs`). The settings in `neo.conf` never had the old names, so nothing changes there.
+
+0.10.0 also renames the functions of the engine library: `solo_open`, `solo_prefill` and the others are now `neo_open`,
+`neo_prefill` and so on. Only a program of your own that loads `libneo.so` itself has to change.
 
 Bench scripts in `bench/` set the new names; to compare with a tree before 0.8.0, which reads only `SOLO_*`, set the old
 names for it.
@@ -146,6 +160,8 @@ names for it.
 | `NEO_ETINY` | `8` | a separate GEMM for expert tiles of at most this many tokens; `0` turns it off |
 | `NEO_ATTN_CELLS` | `80` | selected cells per block in the decode attention (see [[Numerics]]); `0` splits the work by position, as before |
 | `NEO_IDX_T`, `NEO_GDN4`, `NEO_HC_TAIL`, `NEO_MTP_KV` | `1` | the newer indexer, decode GDN, decode hc chain and MTP catch-up; `0` restores the older ones |
+| `NEO_SLOTS`, `NEO_BALANCE`, `NEO_PROMPT_ORDER` | `1`, `balanced`, `shortest` | (0.10.0) the settings `slots`, `balance` and `prompt_order` for a server started by hand (`--slots`, `--balance`, `--prompt-order`); `./neo` gives the options |
+| `NEO_SLOT_JOIN` | `1` | (0.10.0) with several slots: conversations that write share the steps of the model; `0`: each step serves one of them. Same results |
 | `NEO_GPUS` | unset | the cards for `server/run_unity.sh` when `--gpus` is not given; `./neo` sets it |
 | `NEO_POOL_DEBUG` | unset | `1` logs every routing decision and handover to the server log |
 | `NEO_VISION_MAX_TOKENS` | `480` | the most tokens one image becomes; `./neo` sets it from `image_max_tokens` (see [[Images]]) |

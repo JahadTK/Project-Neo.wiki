@@ -1,0 +1,161 @@
+# Several conversations on one card
+
+Since 0.10.0 a card can serve several conversations side by side instead of one after the other. It is **off by default**:
+with `slots` at 1, a card serves one request at a time and the others wait, as before.
+
+```bash
+./neo config slots 2                 # 1 to 4, for each card
+./neo restart
+```
+
+Or on the [[Web page]]: Advanced, "At once on each card", then "Apply and restart". `./neo setup --slots 2` does it for a script.
+
+## When to use it, and when not
+
+**Use it** when several people or programs share one card. Nobody waits for a free card any more: a short question is
+answered while a long answer is written or a long prompt is read, and the card writes more in total.
+
+**Leave it at 1** when
+
+- **one person has one chat at a time.** Nothing gets faster, and each extra slot takes some of the card's memory;
+- **you want the fastest single answer.** Each conversation is slower while others run;
+- **the load is coding agents.** They gain little. Their edits are drafted in windows of 9 to 16 tokens, and such steps are not
+  shared. Two agents at once took 302 and 284 seconds instead of 310 and 330;
+- **the context has to be very large.** It must fit once for each slot ([below](#context-and-memory)).
+
+## What to expect
+
+All figures on this page are from one P100 with development builds of 0.10.0, in tokens per second. What each test did is said with its table.
+
+### Everyone writes
+
+One to four conversations, greedy, 64K context, each past its prompt; measured while all of them write:
+
+| conversations writing | 1 | 2 | 3 | 4 |
+| --- | ---: | ---: | ---: | ---: |
+| all together, short prompts | 129 | 140 | 148 | 148 |
+| all together, at 14K to 18K tokens of context | 108 | 120 | 130 | 131 |
+| longest pause between two pieces of text, short prompts | 26 ms | 45 ms | 66 ms | 80 ms |
+
+The conversations share the steps of the model, so the card does more work than for one: about 20% more with two, 25% with
+three and 29% with four. The sums in the table grow by less, since they also depend on what each conversation writes: text
+that drafts well is written faster than other text.
+
+**The shares are not equal.** Everyone gets the same number of steps, not the same number of tokens, so a conversation whose
+drafts are accepted more often writes more tokens per second. With two, one had about 70% and the other about 50% of its speed
+alone; with three each had 35 to 45%, with four 28 to 37%.
+
+### One reads a long prompt while others write
+
+A long prompt no longer stops the answers being written. It is read in the same 2,048-token parts as always, and between
+the model's 40 layers the writing conversations get their steps. A fresh prompt of 60K tokens, next to one conversation that
+writes at about 18K tokens of context; 80K context, two slots:
+
+| `balance` | reading | writing |
+| --- | ---: | ---: |
+| `writing` | 426 | 76 |
+| `balanced` (default) | 656 | 47 |
+| `reading` | 865 | 20 |
+| each of them alone | 1,041 | about 107 |
+
+The split is the same with more conversations. Prompts of 60K tokens and writers at about 16K, `balanced`, 80K context,
+four slots:
+
+| reading + writing | reading, all together | writing, all together |
+| --- | ---: | ---: |
+| 1 + 3 | 661 | 48 |
+| 2 + 2 | 663 | 45 |
+| 3 + 1 | 663 | 41 |
+| 4 + 0 | 1,052 | |
+
+At `balanced`, a writer waits about 70 ms at most between two pieces of text while a part is read, and 150 to 240 ms once
+for each part, where one ends and the next begins.
+
+### Two chats, two agents
+
+Both at 64K context with two slots, against 0.9.0, which serves them in turns:
+
+| two at once | 0.9.0 | two slots |
+| --- | ---: | ---: |
+| two chats, five questions each about a text of about 6K tokens: until both are done | 61 to 62 s | 44 to 45 s |
+| two coding agents in a loop of tool calls: each one's time | 310 and 330 s | 302 and 284 s |
+
+In the chats, a question was answered after 0.2 to 1.3 seconds instead of 1 to 9.
+
+## Who waits: `balance` and `prompt_order`
+
+Two settings say who goes first. **They change who waits, never an answer.** On the web page they apply at once; changed with
+`./neo config`, after `./neo restart`. With one slot they do nothing.
+
+**`balance`**: one reads a prompt while others write. How much of the card's time do the writers keep?
+
+| value | who waits |
+| --- | --- |
+| `writing` | the new prompt: it gets about 40% of the time, the answers being written about 60% |
+| `balanced` (default) | both a little: the prompt gets about 63% |
+| `reading` | the answers being written: the prompt gets about 83% |
+
+**`prompt_order`**: several prompts wait to be read. Whose part is next?
+
+| value | who waits |
+| --- | --- |
+| `shortest` (default) | the long ones: the prompt with the least left to read goes next. One that was passed over eight times gets a part all the same, so none waits forever |
+| `turns` | everybody alike: a part of each in turn. All prompts move on, and all finish late |
+| `order` | the later ones: one prompt after the other, as they came |
+
+Prompts of 60K tokens sent together, no one writing, 80K context, four slots; seconds until the first word:
+
+| | 0.9.0 | `shortest` | `turns` | `order` |
+| --- | ---: | ---: | ---: | ---: |
+| a prompt of about 1K tokens, 5 seconds after three long ones | 182 | 2 | 6 | 177 |
+| four long prompts together, the first and the last to be ready | 67 and 250 | 87 and 260 | 221 and 246 | 61 and 260 |
+
+## Context and memory
+
+**Each slot has the whole context**, not a part of it. A card's memory therefore limits how long it can be:
+
+| `slots` | longest context of each conversation | of the sizes setup and the web page offer |
+| ---: | ---: | ---: |
+| 1 | 1,048,576 tokens | 1M |
+| 2 | about 478,000 | 256K |
+| 3 | about 289,000 | 256K |
+| 4 | about 191,000 | 128K |
+
+`./neo config context` also takes other numbers, for example `448K` with two slots. What does not fit is refused when you set it,
+with what would fit.
+
+- **On the card**, the slots divide what the model leaves free. Each keeps its newest tokens there; older ones are in system memory and
+  are read from it as needed, as with any long context ([[Long conversations]]).
+- **Large combinations read prompts in smaller parts.** Four slots at 64K still read 2,048 tokens at a time, four at 128K read 1,024,
+  which is a few percent slower ([[Performance]]). `./neo status` shows the number. Conversations stored on the drive with another number
+  are read again, not continued.
+- **System memory**: about 1.2 GB for every 100K tokens of each conversation, running or set aside. Conversations that are set
+  aside belong to the card, not to a slot: any slot goes on with them.
+
+## With several cards
+
+`slots` counts for each card: three cards with two slots serve six conversations. A request goes
+
+1. to the card that serves the fewest conversations at that moment, so the cards fill up evenly;
+2. of cards that are equally busy, to the one that has its conversation;
+3. there to the slot that has it, or to the one unused for longest.
+
+If that is not the card the conversation is on, the conversation is handed over and goes on there, without being read again. See [[Several cards]].
+
+## What stays the same
+
+- **The answers.** A conversation's steps are computed as if it were alone: the same tokens and the same log-probabilities, to the
+  last bit, whatever runs next to it, in every order and balance (`engine/tests/test_slots.cu`, `server/tests/test_slots.py`).
+  Two things that could always change an answer's last bits still can: draft lengths follow costs measured at each start
+  ([[Numerics]]), and a conversation of fewer than 256 tokens is not set aside. If others take its slot it is read again.
+- **The same request several times at once** (several samples of one prompt, parallel agents) runs side by side, and its
+  prompt is read once.
+- **More requests than slots** wait in the order they came.
+
+## Watching it
+
+The [[Web page]] shows how many slots of a card are busy and what each is doing. `GET /metrics` has `neo_card_slots`,
+`neo_card_conversations_running`, `neo_card_steps_total` and `neo_card_shared_steps_total` (steps that several conversations
+shared); see [Metrics](API#metrics).
+
+The figures above come from `bench/mixes.py` and `bench/chat_turns.py`, and the agents from `server/tests/agent_loops.py`.

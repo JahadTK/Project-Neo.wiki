@@ -5,9 +5,16 @@ from scratch for `sm_60` and for this model's GGUF; it does not link ggml or lla
 quantized block layouts). Every weight the GPU multiplies sits in VRAM, and it serves OpenAI and Anthropic API requests with tool
 calls for agents.
 
+**New in 0.10.0:** a card can serve [[Several conversations]] at once, and a long prompt no longer stops the answers being
+written; OpenAI's Responses API, and with it Codex CLI; Claude Code works ([[Setting up tools]]). Two things to do when you
+update: rename `SOLO_*` settings of your own, and ask for reasoning if you use the Messages API
+([Updating](Installation#updating)).
+
+**New in 0.9.0:** prompts are read 15 to 18% faster with the same results ([[Performance]]), and a conversation restored after a
+restart goes on exactly as before.
+
 **New in 0.8.0:** drafting windows of 9 to 16 tokens are faster (a code edit at temperature 1.0: +7%), a
-conversation branched far back resumes from what it shares, contexts up to 1M, "Check for updates" on the web page, and the switches are called `NEO_*` (the old `SOLO_*` names work until
-0.10.0; [[Configuration]]). Conversations stored on the drive by 0.7.0 are read again, not continued
+conversation branched far back resumes from what it shares, contexts up to 1M, "Check for updates" on the web page, and the switches are called `NEO_*` ([[Configuration]]). Conversations stored on the drive by 0.7.0 are read again, not continued
 ([[Long conversations]]).
 
 **New in 0.7.0:** 7 to 9% faster decode on one card (drafting windows run in a new kernel), 322 tokens/s summed on
@@ -42,10 +49,12 @@ and the place to start.
 | page | for |
 | --- | --- |
 | [[API]] | the OpenAI and Anthropic APIs: endpoints, tool calls, reasoning, constrained output, logprobs, metrics |
+| [[Setting up tools]] | Claude Code, Codex CLI and the official SDKs |
 | [[Web page]] | Monitor, Advanced and Hardware tabs, restarts, and the hardware helper |
 | [[Images]] | PNG, JPEG and WebP input: turning it on, limits, encode times |
+| [[Several conversations]] | several at once on one card: what to expect, and who waits |
 | [[Several cards]] | one port, many cards, and how conversations move between them |
-| [[Long conversations]] | contexts up to 768K, and keeping several conversations at once |
+| [[Long conversations]] | contexts up to 1M, and conversations that are set aside and continued |
 | [[Memory and the n-gram table]] | why 8 GB is enough, and RAM versus drive |
 | [[Loop guard]] | what it detects, the modes, and when to turn it off |
 
@@ -76,5 +85,5 @@ and the place to start.
 
 ## Version
 
-This wiki describes **0.8.0**. Each release has its own notes on the
+This wiki describes **0.10.0**. Each release has its own notes on the
 [releases page](https://github.com/JahadTK/Project-Neo/releases); the changelog is in the repository.

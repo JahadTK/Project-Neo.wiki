@@ -1,16 +1,19 @@
 # API
 
-The server speaks two APIs on one port:
+The server speaks three APIs on one port:
 
-- **OpenAI's** chat completions and completions at `http://127.0.0.1:8094/v1`;
+- **OpenAI's** chat completions and completions, and its newer **Responses API**, at `http://127.0.0.1:8094/v1`;
 - **Anthropic's** Messages API at `http://127.0.0.1:8094` (an SDK's `base_url` without `/v1`).
 
-The model name can be anything; the API key only matters if you set one. **One request runs at a time on each card**;
-others wait their turn, in the order they arrived, and a client that disconnects gives up its place, also in the queue
-and during a long prompt read.
+How to point Claude Code, Codex CLI and the SDKs at it: [[Setting up tools]].
 
-New in 0.7.0: [Anthropic's Messages API](#anthropic-api), [constrained output](#constrained-output) and strict tools,
-[log-probabilities](#log-probabilities) and [`GET /metrics`](#metrics).
+The model name can be anything; the API key only matters if you set one. **One request runs at a time on each card**,
+unless you let a card serve [[Several conversations]]. The others wait their turn, in the order they arrived, and a client that
+disconnects gives up its place, also in the queue and during a long prompt read.
+
+**New in 0.10.0:** the [Responses API](#responses-api); the Messages API works with Claude Code and the current SDKs, and
+[**reasons only when the request has a `thinking` field**](#reasoning-in-the-messages-api); limits on whole numbers in
+[schemas](#constrained-output); `max_tokens: 0` is refused in the OpenAI APIs (it used to mean no limit).
 
 ## Endpoints
 
@@ -19,11 +22,14 @@ New in 0.7.0: [Anthropic's Messages API](#anthropic-api), [constrained output](#
 | `POST /v1/chat/completions` | chat, streamed or not (also `/chat/completions`) |
 | `POST /v1/completions` | raw prompts, control tokens included (also `/completions`) |
 | `POST /completion` | llama.cpp style, with llama.cpp-style `timings` |
+| `POST /v1/responses` | OpenAI's Responses API, streamed or not (also `/responses`); see [Responses API](#responses-api) |
+| `POST /v1/responses/input_tokens` | `{"object": "response.input_tokens", "input_tokens": n}` |
+| `GET`, `DELETE /v1/responses/ID`, `GET /v1/responses/ID/input_items` | a response kept in memory |
 | `POST /v1/messages` | Anthropic's Messages API, streamed or not |
 | `POST /v1/messages/count_tokens` | `{"input_tokens": n}` from Neo's own tokenizer and chat template |
-| `GET /v1/models` | the model list (one entry; also `/v1/models/ID`). In Anthropic's shape when the request has an `anthropic-version` header |
+| `GET /v1/models` | the model list (one entry; also `/v1/models/ID`), with the context's length (`context_length`, `max_model_len`). In Anthropic's shape (`max_input_tokens`) when the request has an `anthropic-version` header |
 | `GET /health` | whether it is loaded, how many requests run and how many wait; `503` while the model loads |
-| `GET /stats` | cumulative decode steps, drafted, accepted and emitted tokens; the context size, the batch, and the free VRAM now and when the server became ready; parked and stored conversations; with several cards, one line per card with the requests it served and the conversations it took over or handed on |
+| `GET /stats` | cumulative decode steps, drafted, accepted and emitted tokens; the context size, the batch, and the free VRAM now and when the server became ready; parked and stored conversations; one entry per card with the requests it served and the conversations it took over or handed on, and the number of slots |
 | `GET /metrics` | the web page's figures in the Prometheus text format; see [Metrics](#metrics) |
 | `GET /neo/stats`, `/neo/settings`, `/neo/log` | the [[Web page]]'s data |
 
@@ -44,7 +50,9 @@ With an API key, add `-H 'Authorization: Bearer KEY'`.
 ## Request fields
 
 `max_tokens` (or `max_completion_tokens`, `n_predict`), `temperature`, `top_p`, `top_k`, `min_p`, `seed`, `stop`,
-`stream`, `stream_options.include_usage`, and:
+`stream`, `stream_options.include_usage`, and the ones below. `max_tokens` is 1 or more; `-1`, or leaving it out, means no limit
+but the context.
+
 
 - **`reasoning_effort`**: `off`, `low`, `high` or `xhigh` (also `none`, `minimal`, `medium`, `max` as aliases), or
   `chat_template_kwargs: {"enable_thinking": false}`. The server default is `xhigh` (`./neo config reasoning low`).
@@ -56,6 +64,9 @@ With an API key, add `-H 'Authorization: Bearer KEY'`.
 
 Sampling defaults come from the GGUF's `general.sampling.*` keys when present (otherwise temperature 1.0, top-p 1.0, top-k
 off). `usage.prompt_tokens_details.cached_tokens` says how much of the prompt did not have to be read again.
+
+A stop string is never part of the answer, also not its beginning (before 0.10.0 the first part of one that is longer than a
+token could be).
 
 Not supported: `n` above 1.
 
@@ -83,6 +94,9 @@ conversation, as the model expects, and later turns have less to read again.
 
 A stream answers at once and sends a comment line every 10 seconds while the prompt is read, so clients do not time out.
 Without `stream`, set a long timeout: **60K tokens take about a minute to read.**
+
+A client that reads its stream slowly, or stops reading, holds up only itself: since 0.10.0 the answer is written at its own
+speed and what the client has not taken yet waits in memory.
 
 ## Text stays text
 
@@ -113,10 +127,16 @@ writes at the same speed; one that asks for 20 top tokens writes about 7% slower
   `maxItems`, `enum`, `const`, `minLength`, `maxLength`, `pattern`, `format` (`date`, `time`, `date-time`, `uuid`,
   `email`, `ipv4`; others are annotations, as in JSON Schema), `anyOf` and `oneOf` (both read as "one of these"), `allOf`
   with one schema, `nullable`, and `$ref` into `$defs` or `definitions`, recursion included.
-  - Any other keyword that constrains values (`minimum`, `multipleOf`, `uniqueItems`, `not` and the like) is refused with
-    a 400 that names it and where it is, so nothing the schema asks for is silently left unchecked.
-  - Also refused: lengths and item counts above 10,000, `minLength` or `maxLength` together with `pattern` or `format`,
-    `$ref` or `allOf` next to other keywords, and `maxItems` below the number of `prefixItems`.
+  - **Limits on whole numbers** (since 0.10.0): `minimum`, `maximum`, `exclusiveMinimum` and `exclusiveMaximum` with
+    `type: "integer"` (also `["integer", "null"]`). The model cannot write a number outside them. That covers what zod 4 writes for
+    `z.int()`.
+  - **The same limits are refused** with `type: "number"`, without a `type`, and next to `enum` or `const`.
+  - Any other keyword that constrains values is refused with a 400 that names it and where it is, so that it is not silently left
+    unchecked: `multipleOf`, `uniqueItems`, `not`, `contains`, `patternProperties`, `propertyNames`, `minProperties`, `maxProperties`,
+    `if`, `dependentRequired` and the like.
+  - Also refused: limits that no whole number fits, lengths and item counts above 10,000, `minLength` or `maxLength` together
+    with `pattern` or `format`, `$ref`, `allOf`, `anyOf` or `oneOf` next to other keywords, `allOf` with more than one schema, and
+    `maxItems` below the number of `prefixItems`.
 - `{"type": "regex", "regex": "..."}` and `{"type": "grammar", "grammar": "..."}` (Neo's own): the whole answer matches
   a regular expression (the usual syntax without back-references, word boundaries, `\p` classes, lookarounds or named
   groups), or a grammar of rules `name ::= expression` with `"literals"`, `[classes]`, `( )`, `|`, `* + ? {m,n}`,
@@ -142,6 +162,9 @@ schema: the right names, the required ones, integers where it says integer, valu
 one of several, and the answer can still be text, unless `tool_choice` asks for a call. Tools without `strict` are parsed
 as always. With `response_format` as well, the answer is either the JSON or calls.
 
+A parameter that is itself text is written as it is, not as JSON. It is held to its `enum`, `pattern` or `format`; a
+`maxLength` or another limit on such a parameter is not checked, so check it yourself.
+
 ### How it behaves
 
 - **With reasoning,** the reasoning is free and the format applies to the answer after it.
@@ -160,14 +183,83 @@ as always. With `response_format` as well, the answer is either the JSON or call
   run nothing of it.
 - `timings.constraint` in the response: the rows drawn again, the drafts cut, and the time spent in the constraint.
 - The engine follows the answer through a byte-level pushdown automaton compiled from the grammar
-  (`engine/src/constrain.cpp`). Checked with 68 offline tests against the real tokenizer
-  (`server/tests/test_constrain.py`) and 25 live ones (`server/tests/test_constrain_live.py`).
+  (`engine/src/constrain.cpp`). Checked offline against the real tokenizer
+  (`server/tests/test_constrain.py`) and against a running server (`server/tests/test_constrain_live.py`).
+
+## Responses API
+
+Newer tools, Codex CLI among them, use `POST /v1/responses` instead of chat completions. OpenAI's Python and Node SDKs work
+with it as they are (`responses.create`, `.stream`, `.parse`), and so do OpenAI's Agents SDK and the Vercel AI SDK. Examples, and
+Codex's settings: [[Setting up tools]].
+
+### What is supported
+
+| field | |
+| --- | --- |
+| `input` | text or items: messages (`user`, `assistant`, `system`, `developer`) with text and images, `reasoning`, `function_call`, `custom_tool_call` and their outputs (text and images), `item_reference` |
+| `instructions` | the first system message |
+| `tools` | `function`, `custom` (free text, or a `lark` or `regex` grammar), `namespace`, and a `tool_search` that the client runs |
+| `tool_choice` | `auto`, `none`, `required`, a named function or custom tool, `allowed_tools` |
+| `parallel_tool_calls`, `max_output_tokens`, `temperature`, `top_p`, `metadata` | as documented by OpenAI |
+| `reasoning.effort` | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, as in chat completions |
+| `text.format` | `text`, `json_object`, `json_schema`; always enforced, see [Constrained output](#constrained-output) |
+| `include` | `reasoning.encrypted_content`, `message.output_text.logprobs` (with `top_logprobs`) |
+| `truncation` | `disabled` (the default): a prompt that does not fit is refused with `context_length_exceeded`. `auto`: the oldest turns are left out |
+| `store`, `previous_response_id` | see [Stored responses](#stored-responses) |
+| `top_k`, `min_p`, `seed`, `stop`, `loop_guard` | Neo's own, as in chat completions (`extra_body` in the Python SDK) |
+
+**Read and ignored,** since they change nothing here: `user`, `safety_identifier`, `prompt_cache_key` and the other cache fields (reuse
+is automatic), `service_tier` (the response says `default`), `max_tool_calls`, `text.verbosity`, `stream_options`,
+`reasoning.summary`, an image's `detail`.
+
+**Refused,** with an error that names the field: `background`, `conversation`, `prompt`, `moderation`, `context_management`, files and
+audio, `/compact`, `/cancel`, the WebSocket transport (426, which makes clients use HTTP), and the tools that OpenAI runs or defines
+(`file_search`, `code_interpreter`, `mcp`, `computer`, `shell`, `apply_patch` and the like).
+
+**Web search, image generation and OpenAI's own `tool_search`** are left out when the request also has tools that the client runs, because
+some clients always offer them. The model is not told of them, the response's `tools` does not list them, and the log has a line. A
+request that has only such tools is refused.
+
+### Custom tools
+
+A `custom` tool takes text instead of JSON. With a `format` of type `grammar`, the text is held to a Lark grammar or a regular
+expression while it is written, and the grammar is shown to the model in the tool's description. Of Lark: rules and terminals, `|`,
+groups, `?`, `*`, `+`, `~n..m`, `"text"i`, ranges, `/regex/` with the flags `i` and `s`, aliases, `%import common.NAME`, `%ignore`, and
+left recursion. Templates, other imports, `%declare`, lookarounds and back-references are refused with the line they are in.
+
+### Reasoning items
+
+The model's reasoning is in the `reasoning` item's `content`, as `reasoning_text` (streamed as `response.reasoning_text.delta`).
+`summary` is always empty: Neo makes no summaries.
+
+Send the item back with the rest of the output, and the next prompt begins with the tokens the card already has. With
+`include: ["reasoning.encrypted_content"]` the item carries the same text a second time, for clients that return only that field.
+**Despite the field's name it is not encrypted,** only encoded: it is `neo1:` and the reasoning in base64, and anyone can read it.
+Another server's `encrypted_content` cannot be read and is passed over.
+
+### Stored responses
+
+As OpenAI documents it, a response is kept unless the request says `store: false`. Neo keeps them **in memory only**: 64 MB in all
+(`./neo config responses_mb 256`; `0` keeps none), the oldest given up first, none over a restart, never on the drive. An unknown
+`previous_response_id` gets a 400 with the code `previous_response_not_found`; send the whole conversation then.
+
+With `store: false` nothing of the request is kept for this. Two things work as in the other APIs: the text of recent tool calls stays
+in memory, so that they go back into the prompt exactly as the model wrote them, and the conversation itself stays on the card or
+is set aside, also on the drive if you turned `conversations_disk` on ([[Long conversations]]).
+
+### Events and errors
+
+- Events come in the documented order with `sequence_number`, ending in `response.completed`, `response.incomplete`
+  (`max_output_tokens`, also when the context is full, or `loop` when the [[Loop guard]] stopped the answer) or `response.failed`.
+- A tool call comes as one delta when it is complete. One that `max_output_tokens` cut off is left out.
+- While a request waits or a long prompt is read, `response.in_progress` is repeated every 10 seconds, so that clients do not give up.
+- Errors have OpenAI's shape, with `param` and `code`.
 
 ## Anthropic API
 
 The Anthropic SDKs and the tools built on them work with `base_url` pointed at the server (`http://127.0.0.1:8094`,
 without `/v1`) and the API key as `x-api-key` (or `Authorization: Bearer`). Any `anthropic-version` and `anthropic-beta`
-headers are accepted. Tested with Anthropic's own Python SDK (`server/tests/anthropic_live.py`).
+headers are accepted. Tested with Anthropic's Python and Node SDKs and with Claude Code ([[Setting up tools]]).
 
 - **`POST /v1/messages`**, streamed and not, with the documented events: `message_start`, then each block's
   `content_block_start`, deltas and `content_block_stop`, then `message_delta` (stop reason and usage) and
@@ -175,38 +267,60 @@ headers are accepted. Tested with Anthropic's own Python SDK (`server/tests/anth
   comes as an `error` event. A tool call's input arrives whole, in one `input_json_delta`.
 - **`POST /v1/messages/count_tokens`**: `{"input_tokens": n}`.
 - **`GET /v1/models`** (and `/v1/models/ID`) in Anthropic's shape when the request has an `anthropic-version` header.
-- **Requests:** `system` (a string or text blocks); `user` and `assistant` messages with `text`, `image` (base64 PNG,
+- **Messages:** `system` (a string or text blocks); `user` and `assistant` messages with `text`, `image` (base64 PNG,
   JPEG or WebP; a `url` source only with `image_fetch` on), `tool_use`, `tool_result` (a string or blocks, `is_error`)
-  and `thinking` blocks; `max_tokens` (required), `stop_sequences`, `temperature`, `top_p`, `top_k`; `tools` with
-  `name`, `description`, `input_schema` and `strict`; `tool_choice` `auto`, `any`, `tool` and `none`, and
-  `disable_parallel_tool_use`. An image inside a tool result follows the result in the prompt, since the model reads
-  images in user turns.
-- **Reasoning:**
-  - `thinking: {"type": "disabled"}` is effort `off`;
-  - `adaptive` takes the server's effort, or `output_config.effort` (`low` is `low`, `medium` and `high` are `high`,
-    `xhigh` and `max` are `xhigh`);
-  - `enabled` maps `budget_tokens` to the nearest effort (up to 4,096 `low`, up to 16,384 `high`, more `xhigh`), or
-    takes `output_config.effort`; without either it is `high`;
-  - with thinking on, the answer starts with a `thinking` block holding the model's reasoning, unless `display` is
-    `omitted`. Its `signature` is made by Neo from the text and never checked, since there is nothing to verify locally.
-    Sent back in the history, the block is the model's reasoning again;
-  - without a `thinking` field the model reasons at the server's effort (or `output_config.effort`) and the answer shows
-    no thinking block.
+  and `thinking` blocks; `document` blocks of plain text and `search_result` blocks (0.10.0). An image inside a tool
+  result follows the result in the prompt, since the model reads images in user turns.
+- **System messages between the others** (0.10.0; Claude Code sends its environment in one) stay in their place. `clear_at` and an
+  `output_config.effort` in one are followed.
+- **Other fields:** `max_tokens` (required), `stop_sequences`, `temperature`, `top_p`, `top_k`. `max_tokens: 0`, without `stream`, only
+  reads the prompt, for a later request that begins alike (0.10.0).
+- **Tools:** `name`, `description`, `input_schema` and `strict`; `tool_choice` `auto`, `any`, `tool` and `none`, and
+  `disable_parallel_tool_use`. Tools with `defer_loading` that a tool search brings in (`tool_reference`), and `tool_addition` and
+  `tool_removal`, are shown to the model where they come in, so the prompt before them is not read again (0.10.0).
 - **Constrained output:** `output_config.format` (`{"type": "json_schema", "schema": {...}}`) is the same as
   `response_format` with `json_schema`, and adds the same line to the system prompt (there is no `instruct` switch here);
   strict tools work as above.
 - **Answers:** `msg_` ids, `text`, `thinking` and `tool_use` blocks (`toolu_` ids, `input` as an object);
-  `stop_reason` `end_turn`, `max_tokens`, `stop_sequence` (with `stop_sequence`) or `tool_use`. In `usage`,
+  `stop_reason` `end_turn`, `max_tokens`, `stop_sequence` (with `stop_sequence`), `tool_use`, or `model_context_window_exceeded` when the
+  answer filled the context. A tool call that `max_tokens` cut off is left out. In `usage`,
   `input_tokens` counts the prompt tokens actually read and `cache_read_input_tokens` those reused from the conversation
   Neo still held (running, parked or stored); `cache_creation_input_tokens` is always 0.
 - **Errors** in Anthropic's shape: `invalid_request_error` (400), `authentication_error` (401), `not_found_error`
   (404), `request_too_large` (413), `api_error` (500), and `overloaded_error` (529) while the model loads or the server
-  stops.
+  stops. A prompt that does not fit gets a 400 with "prompt is too long: N tokens > M maximum", the words at which Claude Code and
+  others summarize the conversation and go on.
 - **Accepted and ignored:** `cache_control` on any block (Neo's prefix reuse is automatic), `metadata`,
   `service_tier`, `redacted_thinking` blocks (there is nothing Neo can read in them), and the other fields Neo has no use
   for.
-- **Refused** with a clear 400: `document` blocks (PDF and text documents), server tools such as web search and their
-  blocks, GIF images.
+- **Refused** with a clear 400: PDF documents and files given by an id; Anthropic's own tools, such as web search, and their blocks;
+  `mcp_servers`; `thread` (with the code at which the SDKs' tool runners send the whole conversation instead); skills; a last message
+  of the assistant's (prefill); GIF images.
+
+### Reasoning in the Messages API
+
+**Changed in 0.10.0: without a `thinking` field the model does not reason.** Before, it reasoned at the server's default effort, and
+the answer did not show it. `output_config.effort` alone does not turn reasoning on. The OpenAI APIs are as before:
+without an effort in the request the server's default applies.
+
+To have it, send one of these:
+
+| `thinking` | |
+| --- | --- |
+| `{"type": "adaptive"}` | the server's default effort, or `output_config.effort`: `low` is `low`, `medium` and `high` are `high`, `xhigh` and `max` are `xhigh` |
+| `{"type": "enabled", "budget_tokens": N}` | the effort nearest to the budget: up to 4,096 `low`, up to 16,384 `high`, more `xhigh`; `output_config.effort` goes first. The budget is not a limit |
+| `{"type": "disabled"}`, or no field | no reasoning |
+
+```json
+{"model": "neo", "max_tokens": 4000, "thinking": {"type": "adaptive"},
+ "messages": [{"role": "user", "content": "How many primes are there below 100?"}]}
+```
+
+- The answer then starts with a `thinking` block that holds the model's reasoning. Sent back in the history, the block is the model's
+  reasoning again.
+- With `display: "omitted"` the block is empty and its `signature` carries the text, so the model still has it in the next turn.
+- The `signature` is made by Neo and never checked; it is not encrypted.
+- Reasoning counts against `max_tokens`.
 
 ## Metrics
 
@@ -229,6 +343,8 @@ every path but `/health` and the page itself, it needs the API key when one is s
 | `neo_conversations_parked`, `_parked_bytes`, `_parked_budget_bytes` | conversations parked in memory, the memory they use, and the budget |
 | `neo_conversations_stored`, `_stored_bytes`, `_stored_limit_bytes` | conversations stored on the drive, their size and the limit |
 | `neo_card_busy`, `neo_card_requests_total`, `neo_card_decode_tokens_per_second`, `neo_card_conversations_parked` | per card (`gpu` label) |
+| `neo_card_slots`, `neo_card_conversations_running` | per card: the conversations it can serve at once, and those it serves now (0.10.0) |
+| `neo_card_steps_total`, `neo_card_shared_steps_total` | cards with several slots: steps of all conversations, and steps that several shared (0.10.0) |
 | `neo_gpu_memory_used_bytes`, `_memory_total_bytes`, `_temperature_celsius`, `_power_watts`, `_power_limit_watts`, `_utilization_percent`, `_sm_clock_mhz` | every card in the computer; `neo="1"` on Neo's own cards |
 | `neo_cpu_utilization_percent`, `neo_cpu_temperature_celsius`, `neo_cpu_power_watts`, `neo_memory_used_bytes`, `neo_memory_total_bytes` | the processor and system memory |
 
@@ -236,11 +352,14 @@ every path but `/health` and the page itself, it needs the API key when one is s
 
 OpenAI-style requests get errors in the OpenAI format, with a `code` where it helps: `invalid_request`, `invalid_json`,
 `invalid_api_key`, `invalid_image`, `invalid_response_format`, `context_length_exceeded`, `too_large` (a request over
-256 MB, HTTP 413), `model_loading`, `stopping`, `not_found`. The Anthropic endpoint answers in
-Anthropic's shape (above).
+256 MB, HTTP 413), `model_loading`, `stopping`, `not_found`; the Responses API has more, such as `unsupported_parameter`,
+`unsupported_tool` and `previous_response_not_found`. The Anthropic endpoint answers in Anthropic's shape (above). A field of the wrong type is a 400
+that names it.
 
 A prompt that is too long gets HTTP 400 (`context_length_exceeded`), also for streamed requests. An answer that reaches the
 end of the context stops with `finish_reason: "length"`.
+
+An answer that is cut off because the server stops ends with an error that says so (`stopping`): in the stream, or as HTTP 503.
 
 ## Network access
 
@@ -250,6 +369,6 @@ trust, or behind a proxy with TLS. See [[Installation]].
 
 ## Several cards
 
-One port serves every card. A conversation goes back to the card that last served it; if that card is busy, the
-conversation is handed to a free card and continues there. The answer is the same either way. A client can send an
-`X-Conversation-Id` header as a routing hint. See [[Several cards]].
+One port serves every card. A conversation goes back to the card that has it; if that card is busy, the
+conversation is handed to a free card and continues there. The answer is the same either way. The server finds a conversation by
+its tokens, so clients need not send anything for it. See [[Several cards]].

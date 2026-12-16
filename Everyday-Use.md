@@ -5,7 +5,7 @@
 | command | |
 | --- | --- |
 | `./neo start` | starts the server in the background and returns when it answers |
-| `./neo stop` | stops it; an answer in progress gets a few seconds to finish |
+| `./neo stop` | stops it; an answer in progress gets a few seconds to finish, and is then cut off |
 | `./neo restart` | both |
 | `./neo status` | is it running, at which address, with which models; one line per card |
 | `./neo test` | a quick test of the running server, with a tool call |
@@ -25,7 +25,7 @@
 ## What `status` tells you
 
 ```
-Project Neo 0.7.0
+Project Neo 0.10.0
   address   http://127.0.0.1:8094/v1
   state     ready, up 2 minutes, 0 working, 0 waiting
   model     Qwen4-35B-A3B, GSQ-RCO (ISTA-DASLab) (variant ista)
@@ -35,7 +35,7 @@ Project Neo 0.7.0
   card 0    Tesla P100-PCIE-16GB, 436 MiB free, 12 requests
   card 1    Tesla P100-PCIE-16GB, 436 MiB free, 9 requests, 1 conversation taken over
   together  2 cards, one port; 7 conversations known
-  process   12345, version 0.7.0
+  process   12345, version 0.10.0
 ```
 
 With one card the line reads `card` instead of `card N`, and there is no `together` line. The per-card counts are requests
@@ -83,15 +83,20 @@ with `./neo restart`, or edit the file directly, or use the web page's Advanced 
 ```bash
 ./neo config context 768K
 ./neo config reasoning low
+./neo config slots 2             # two conversations at once on each card
 ./neo restart
 ```
 
 ## Stopping cleanly
 
-`./neo stop` sends SIGTERM. The server refuses new requests, gives the answer in progress a few seconds to finish
-(`stop_grace` seconds, 8 by default), and
-**stores the conversations it has set aside** before it exits, so they survive a restart when
-`conversations_disk` is on. If the process does not end within 90 seconds it is killed.
+`./neo stop` sends SIGTERM. The server refuses new requests and gives the answers in progress a few seconds to finish
+(`stop_grace` seconds, 8 by default). One that takes longer is cut off after its current step, and its client gets an error that says
+so. Then the server **stores its conversations**, the running and the set-aside ones of 2,048 tokens or more, so they survive a restart when
+`conversations_disk` is on. With tens of GB of them that can take minutes; `./neo stop` waits for it, and only a server that has
+not ended after the grace and another 260 seconds is killed.
+
+Before 0.10.0 a server that was stopped during a long answer could crash there and lose conversations, and the systemd service gave it
+only 20 seconds. A service installed earlier gets the longer time with the first `./neo stop` or `./neo restart` of 0.10.0.
 
 ## Running by hand
 

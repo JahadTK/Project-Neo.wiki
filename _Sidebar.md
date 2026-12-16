@@ -12,8 +12,10 @@
 **Using it**
 
 - [[API]]
+- [[Setting up tools]]
 - [[Web page]]
 - [[Images]]
+- [[Several conversations]]
 - [[Several cards]]
 - [[Long conversations]]
 - [[Memory and the n-gram table]]

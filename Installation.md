@@ -31,7 +31,7 @@ Setup asks a few questions and does the rest:
 1. **which cards** to use (one, or several that share one port);
 2. **which model file** (see [Two model files](#two-model-files) below; ISTA's is the default);
 3. **where the models are**, or where they should go;
-4. **the context size** (64K by default, up to 768K);
+4. **the context size** (64K by default, up to 1M);
 5. **the port** (8094 by default);
 6. **this computer only, or the whole network** (an API key is advised for the network: Enter takes a random one, `-` means none);
 7. **image input** (PNG, JPEG and WebP in chat messages, off by default): it needs the image projector, a 0.9 GB download, and
@@ -63,7 +63,8 @@ on this engine: [[Performance]].
 ./neo chat                       # a small chat in the terminal
 ```
 
-or point any OpenAI-compatible program at `http://127.0.0.1:8094/v1`. An Anthropic SDK takes `http://127.0.0.1:8094`. See [[API]]. The same address without
+or point any OpenAI-compatible program at `http://127.0.0.1:8094/v1`. An Anthropic SDK takes `http://127.0.0.1:8094`. See [[API]], and [[Setting up tools]] for
+Claude Code, Codex CLI and the SDKs. The same address without
 `/v1`, `http://127.0.0.1:8094/`, opens the [[Web page]] in a browser.
 
 ## Network access
@@ -96,7 +97,8 @@ Every question has an option, so setup can run unattended:
 | `--models DIR` | where the models are, or where to download them |
 | `--ngram DIR` | keep the 41 GB n-gram table in another folder or on another drive |
 | `--ngram-in auto\|ram\|drive` | keep the table in memory, or read it from the drive |
-| `--context 64K..768K` | context size |
+| `--context 64K..1M` | context size |
+| `--slots 1..4` | conversations at once on each card (default 1; setup does not ask). See [[Several conversations]] |
 | `--port PORT` | the port the server listens on |
 | `--local` / `--network` | who can reach the server |
 | `--api-key KEY` | the key clients must send |
@@ -134,6 +136,22 @@ replaced**; if it fails, the installed version stays and is started again. Model
 before 0.5.1 keeps the ISTA file, and `./neo config variant swift` switches afterwards if you want to). A conversation
 stored by one model file is never continued by the other: its stored state is tied to the file, so after a switch it is
 read again. `./neo update --rollback` goes back to the version before. Project Neo never looks for updates by itself.
+
+**To 0.10.0:**
+
+- **Conversations stored on the drive by 0.9.0 are continued.**
+- **Rename your own `SOLO_*` settings to `NEO_*`,** if you set any in a shell profile, a script or a service file. The old names are not
+  read any more; the log names each one that is still set. `neo.conf` needs no change
+  ([the names](Configuration#the-names-since-080)).
+- **The Messages API reasons only when asked.** A program that uses `/v1/messages` and wants the model to reason must send a
+  `thinking` field ([Reasoning in the Messages API](API#reasoning-in-the-messages-api)). The OpenAI APIs are as before.
+- Two requests that went through are now refused: `max_tokens: 0` in the OpenAI APIs (leave it out for no limit), and a
+  Messages request that ends with a message of the assistant's (prefill).
+- Nothing else has to be set. One card serves one conversation at a time until you change `slots` ([[Several conversations]]).
+
+**To 0.9.0:** nothing to do. Conversations stored by 0.8.0 are continued.
+
+**To 0.8.0:** conversations stored on the drive by 0.7.0 are read again, not continued ([[Long conversations]]).
 
 **To 0.7.0:** conversations stored on the drive by 0.6.2 (`conversations_disk`) are read again, not continued. 0.7.0's
 drafting windows add up their sums differently (see [[Numerics]]), which changes the K/V rows and recurrent state a

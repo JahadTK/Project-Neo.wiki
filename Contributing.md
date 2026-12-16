@@ -9,7 +9,7 @@
 | `engine/third_party/ggml/` | ggml's `ggml-common.h` (block layouts and grid tables), MIT |
 | `engine/data/` | the MTP draft vocabulary |
 | `neo`, `setup/` | the `./neo` command: setup, start and stop, doctor, update |
-| `server/` | the server: `neo_server.py` (the HTTP side and the request path), `multi_gpu_server.py` (several cards), `pool.py` (routing and handover), `images.py` (image input), `anthropic_api.py`, `constrain.py`, `logprobs.py` and `metrics.py` (0.7.0), its tests, and `run.sh` and `run_unity.sh` |
+| `server/` | the server: `neo_server.py` (the HTTP side and the request path), `multi_gpu_server.py` (several cards), `pool.py` (routing and handover), `images.py` (image input), `anthropic_api.py`, `responses_api.py`, `lark.py` (grammars of custom tools), `constrain.py`, `logprobs.py` and `metrics.py`, its tests, and `run.sh` and `run_unity.sh` |
 | `server/web/`, `server/monitor.py` | the web page and what it reads (`telemetry.py`: cards, processor, memory, drives) |
 | `server/neo_hardware.py` | the Hardware tab's root helper (`sudo ./neo hardware enable`) |
 | `release/` | how the ready-made engine is built and packed, and its notice |
@@ -25,6 +25,9 @@
 | tool calls | `python3 server/tests/test_tool_calls.py` (no server needed) |
 | constrained output | `python3 server/tests/test_constrain.py` (offline, the real tokenizer), `server/tests/test_constrain_live.py` (a running server) |
 | the Anthropic API | `server/tests/test_anthropic.py`; `server/tests/anthropic_live.py` with Anthropic's own Python SDK against a running server |
+| the Responses API | `server/tests/test_responses.py`; `server/tests/responses_live.py` with OpenAI's own Python SDK against a running server |
+| several conversations on a card | `server/tests/test_slots.py` and `test_slots_cards.py` against a running server; `test_slots` in `engine/tests/` |
+| the connection, stopping | `server/tests/test_http.py`, `server/tests/test_stop.py` (no card, no model) |
 | logprobs, metrics | `server/tests/test_logprobs.py`, `server/tests/test_metrics.py` |
 | images, several cards | `server/tests/test_images.py`, `server/tests/test_pool.py` |
 | the chat template | `python3 server/tests/test_render.py MODEL.gguf` |
@@ -35,8 +38,8 @@
 | the engine | the targets in `engine/tests/`, built by CMake (among them `test_restore`, which compares a conversation taken up by another process byte for byte with one that went on, `test_logprobs` against a CPU reference, `test_sample`, and `path_kl` for perplexity and KL of a forward path) |
 
 On GitHub, every push and pull request runs the tests that need no card (`.github/workflows/tests.yml`): setup, the pool,
-tool calls, images, the Anthropic API, the update check, the `NEO_*` names (`server/tests/test_env_names.py`:
-the old `SOLO_*` names honoured, the fingerprint's list of names that are not the engine's complete), constrained output against the model's real tokenizer (its first
+tool calls, images, the Anthropic and the Responses API, the update check, the connection and stopping, the `NEO_*` names (`server/tests/test_env_names.py`:
+a note for each old `SOLO_*` name that is still set, the fingerprint's list of names that are not the engine's complete), constrained output against the model's real tokenizer (its first
 11 MB from Hugging Face, no weights) with a CPU-only build of the constraint code, and the release engine built from the
 pinned toolchain. `.github/ci/run.sh python|constrain|engine|pin` runs the same steps by hand.
 
@@ -49,6 +52,7 @@ named in `bench/env.sh`), `LLAMA_CPP_BIN` (llama.cpp's `build/bin`, for `bench/l
 
 - `bench/ab.sh` alternates two builds on one card, A B A B, for a clean comparison.
 - `bench/ctx_speed.py` measures prompt reading and decode at chosen prompt lengths.
+- `bench/mixes.py` measures several conversations on one card: writing together, reading while others write, waiting.
 - `bench/ppl_compare.sh` compares perplexity with llama.cpp.
 - `bench/needle.py` and `bench/needle_long.py` check that a code hidden deep in a long prompt is found.
 

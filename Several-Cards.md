@@ -13,8 +13,8 @@ Since 0.6.1 cards are added and taken off **while the server runs**, from the [[
 
 - **"Load the model here"** on a free P100: the model loads there in about 15 seconds while the other cards keep writing at
   full speed (measured: 92 tokens/s on the card already serving, against 91 alone);
-- **"Take the model off this card"** in a card's pop-up: the card first hands its conversations to the others, which
-  continue them without reading them again;
+- **"Take the model off this card"** in a card's pop-up: the card finishes the answer it is writing, then hands its
+  conversations to the others, which continue them without reading them again;
 - the **Cards** setting on the Advanced tab does either.
 
 The last card is never taken off. `gpus` in `neo.conf` follows the change. Since 0.6.1 the server always runs as the
@@ -60,7 +60,8 @@ The measurements are from three cards because that is how many the test machine 
 Each card is one worker thread with its own copy of the model, so the sum of the decode rates grows with the number of
 cards until the computer runs out of cards, PCIe lanes or memory for the shared conversation store.
 
-With more conversations than cards they wait their turn, and the cards still add up.
+With more conversations than cards the others wait their turn, and the cards still add up. Or let each card serve
+[[Several conversations]] at once (since 0.10.0): three cards with two slots serve six.
 
 ## Conversations move between cards
 
@@ -98,12 +99,35 @@ and 84 of 84 without were the one used longest ago.
 - **One process, one worker thread per card**, each with its own complete model in that card's VRAM.
 - **One conversation store for all cards** (pinned system memory, 4,096-token pages), so a parked conversation is a list of
   pages any card can pick up. The 41 GB n-gram table is shared and counted once.
-- **Routing**: the server decides which card serves a request by the conversation it belongs to. The key is the first 512
-  tokens after the system prompt, or an `X-Conversation-Id` header if the client sends one. That is only a hint: the engine
-  still matches conversations by their longest common token prefix, so a wrong hint costs a handover, never a wrong answer.
-- **Requests are served in the order they arrived**, as before.
+- **Routing**: which card serves a request is decided by its tokens, see [below](#which-card-serves-a-request).
+- **Requests are served in the order they arrived.** One may start before an earlier one only on a card that the earlier one has
+  left free to wait for its own.
 - **The cards keep `nvidia-smi`'s numbers** inside the server (since 0.6.1; before, a list such as `1,2` was renumbered
   to `0,1`).
+
+## Which card serves a request
+
+Since 0.10.0 the server asks every card whether it has the conversation that the request's tokens go on with:
+
+1. **the card that has it,** if it is free: the conversation goes on there at once;
+2. **any free card,** if that one is busy. The conversation is handed over;
+3. **the same conversation is being served right now** (the same request sent twice, or a follow-up that did not wait for the
+   answer): the server waits for that card only while that is likely to be quicker than reading the prompt again on a free one;
+4. **no card is free:** the request waits for the first one.
+
+With several slots on each card nobody waits while a slot is free, and the card with the fewest running conversations goes first
+([[Several conversations]]).
+
+**What was wrong before.** Until 0.9.0 the server told conversations apart by 512 tokens only: the first after a long system
+prompt, or of the whole prompt. Agents that begin with the same system prompt and tools looked like one conversation, and were served in turn
+on one card while another was free. Two such agents on two cards, with prompts of 5,000 tokens and answers of 300:
+
+| the second agent's first token | 0.9.0 | 0.10.0 |
+| --- | ---: | ---: |
+| first turn | 12 s | 4.7 s |
+| later turns | 1.6 to 8 s | 0.1 to 0.5 s |
+
+If you worked around it with an `X-Conversation-Id` header, you can leave it out: the tokens decide. One card was never affected.
 
 ## Watching it
 

@@ -3,6 +3,31 @@
 All numbers are from Tesla P100-PCIE-16GB cards at stock clocks (1328 MHz, 175 W limit), tokens per second, unless stated
 otherwise.
 
+**0.10.0** changes nothing in how one conversation at a time is computed, so the figures for 0.9.0 below were not taken again. What is new is
+several at once on one card.
+
+## Several conversations on one card
+
+`slots`, new in 0.10.0 and off by default; development builds, one card, tokens per second. One to four conversations write at
+the same time (greedy, 64K context, measured while all of them write):
+
+| conversations writing | 1 | 2 | 3 | 4 |
+| --- | ---: | ---: | ---: | ---: |
+| all together, short prompts | 129 | 140 | 148 | 148 |
+| all together, at 14K to 18K tokens of context | 108 | 120 | 130 | 131 |
+
+A fresh prompt of 60K tokens is read while another conversation writes at about 18K tokens of context (80K context, two slots):
+
+| `balance` | reading | writing |
+| --- | ---: | ---: |
+| `writing` | 426 | 76 |
+| `balanced` (default) | 656 | 47 |
+| `reading` | 865 | 20 |
+| each of them alone | 1,041 | about 107 |
+
+These texts are not those of the tables below, so compare the figures only with each other. More mixes, the waiting times,
+and when it is worth turning on: [[Several conversations]].
+
 ## 0.9.0 against 0.8.0, one card
 
 Four runs each, 0.8.0 and 0.9.0 alternating on one card, a fresh server per run, prompt reading measured first and the

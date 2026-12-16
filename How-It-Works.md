@@ -18,6 +18,10 @@ OpenAI and Anthropic APIs and, with several cards, decides which card serves eac
 - **Drafting** with the model's own MTP block and with n-gram lookup over the sequence so far. A drafted token is accepted
   only when it matches the model's own choice, so the output is a sample of the model itself; drafting changes speed, not
   what the model means.
+- **Several conversations on one card** (0.10.0, off by default) have their own state each and share the weights and the work
+  buffers. Between two layers of a prompt part, and between two steps, the card can go to another conversation
+  (`engine/src/gate.cpp`). Conversations that write at the same time run their windows of 2 to 8 tokens as one step of the model, up to
+  16 tokens together; longer windows run alone. Each one's numbers are computed as if it were alone.
 - **All VRAM is reserved at startup**, before the server reports ready. Nothing is allocated after that, so a running
   server cannot run out of VRAM.
 
@@ -27,7 +31,7 @@ OpenAI and Anthropic APIs and, with several cards, decides which card serves eac
 
 - **The tokenizer and the chat template come from the GGUF itself**, so there is no separate tokenizer file to keep in
   step with the model.
-- **One request at a time per card**, in the order they arrived. A client that disconnects gives up its place, also during
+- **One request at a time per card**, in the order they arrived, or up to four side by side ([[Several conversations]]). A client that disconnects gives up its place, also during
   a long prompt read.
 - **Long prompts** are read in chunks; a stream sends a comment every 10 seconds so clients do not time out.
 
@@ -35,10 +39,11 @@ OpenAI and Anthropic APIs and, with several cards, decides which card serves eac
 | --- | --- |
 | `server/neo_server.py` | the HTTP side, the tokenizer, the request path; one card |
 | `server/multi_gpu_server.py` | the same server for several cards |
-| `server/pool.py` | routing and conversation handover between cards |
+| `server/pool.py` | routing to cards and slots, and conversation handover between cards |
 | `server/serving.py` | the queue, clients that leave, streams that stay alive |
 | `server/tool_calls.py` | tool-call parsing and rendering |
 | `server/anthropic_api.py` | Anthropic's Messages API, turned into the chat path and back (0.7.0) |
+| `server/responses_api.py`, `server/lark.py` | OpenAI's Responses API, and the grammars of its custom tools (0.10.0) |
 | `server/constrain.py` | constrained output: JSON schemas, regular expressions and grammars compiled for the engine (0.7.0) |
 | `server/logprobs.py`, `server/metrics.py` | log-probabilities in OpenAI's formats, and `GET /metrics` (0.7.0) |
 | `server/images.py` | image input |
@@ -72,6 +77,6 @@ See [[Memory and the n-gram table]] and [[Long conversations]].
 
 ## The C API
 
-The engine exposes a small C API (`engine/src/api.cpp`) that the server calls through `ctypes`: open and close, prefill a
+The engine exposes a small C API (`engine/src/api.cpp`; its functions are called `neo_*` since 0.10.0, `solo_*` before) that the server calls through `ctypes`: open and close, prefill a
 prompt, step, cancel a read from another thread, read progress, and the statistics endpoints. With several cards it also
 carries the device, the shared store, and the conversation handover.

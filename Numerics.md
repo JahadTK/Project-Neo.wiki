@@ -28,6 +28,17 @@ been verified.
   The weights decode exactly to fp16 integers. Block scales, Q4_K/Q5_K mins (with fp32 activation sums), the sums across
   lanes and the row sums stay fp32.
 
+## 0.10.0: several conversations, the same bits
+
+With several slots on a card ([[Several conversations]]) conversations share steps, and **no result changes by a single bit**. A
+prompt is read in the same parts as alone. Only windows of 2 to 8 tokens are put together, up to 16 tokens in one step: the kernels that take all columns
+at once compute a column in the same way for 2 to 16 of them, and the kernels that take 8 at a time are called anew for each conversation. A
+single token and a window of 9 to 16 run alone, as they do with one slot.
+
+Compared byte for byte, alone and next to others: the logits of every window, the recurrent state at the end and the prompt's logits
+(`engine/tests/test_slots.cu`); tokens and log-probabilities of chats, tool calls and constrained answers on a running server, in
+every `prompt_order` and `balance` (`server/tests/test_slots.py`, `bench/slots_order.py`).
+
 ## 0.9.0: faster prompt reading, the same bits
 
 0.9.0 reads prompts with new kernels, and **no result changes by a single bit**: there was nothing to gate, only to
@@ -59,7 +70,9 @@ Checked:
 | prompt logits and greedy tokens, prompts of 3K and 20K tokens read in chunks of 100 to 4,096, K/V streaming on and off | 32 of 32 identical |
 | the golden answers, K/V streaming on and off, and with every new switch at `0` | 28 of 28 identical |
 | answers about images (four requests, six pictures) | identical |
-| the arithmetic probe at load | the same hash, so 0.8.0's stored conversations are continued |Each switch set to `0` runs 0.8.0's kernel, with the same results. Windows of up to 16 tokens, so all of writing and
+| the arithmetic probe at load | the same hash, so 0.8.0's stored conversations are continued |
+
+Each switch set to `0` runs 0.8.0's kernel, with the same results. Windows of up to 16 tokens, so all of writing and
 drafting, use none of these kernels.
 
 ## 0.8.0: drafting windows of 9 to 16 tokens

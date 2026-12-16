@@ -43,7 +43,7 @@ one. A hard disk is only usable when the table fits into memory.
 ## What the server itself takes
 
 Next to the n-gram table: about **1 GB** (1.5 GB with the table on the drive), plus about **1.2 GB for every 100K tokens of
-conversation**: the running one and those set aside. So a full 768K conversation takes about 10 GB, or about 52 GB together
+conversation**: the running ones and those set aside. So a full 768K conversation takes about 10 GB, or about 52 GB together
 with the table in memory.
 
 ## Several cards
@@ -68,6 +68,8 @@ stay free at 64K and about 160 MiB at 768K.
   keeps everything on the card, checked up to 94K tokens, and at 257K between two very different amounts on the card.
 - **The batch** is chosen at startup: 2,048 if it fits, else 1,024, else 512, with a line in the log saying why. Prompts
   read about 5% slower at 1,024 and about 20% slower at 512; writing speed is about the same.
+- **With several slots** ([[Several conversations]]) each slot has a whole context, so the card keeps fewer tokens of each, and the batch may be
+  smaller: 2,048 with four slots at 64K, 1,024 with four at 128K.
 - **`--batch N` or `NEO_BATCH=N`** (the `batch` setting) is taken as given. If it does not fit, the server stops with a
   message that names a batch or a context that would.
 - **At the context limit:** a prompt that is too long gets HTTP 400 (`context_length_exceeded`), also for streamed

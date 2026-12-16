@@ -22,6 +22,7 @@ It reports the system, the cards, the driver, the models and the engine, and mar
 | *Missing or incomplete: the model* | a model file is absent or truncated. Connect the drive, or `./neo setup`. |
 | *Card N is not there* / *is a ..., not a 16 GB Tesla P100* | the `gpus` setting names a card that is not a usable P100. |
 | *cannot listen on ...: Address already in use* | the port is taken; see above. |
+| *N conversations at once on a card do not fit with a context of ...K each* | each slot has the whole context. Choose fewer slots or a shorter context; the message says what fits. See [[Several conversations]]. |
 
 ## The card is not seen at all
 
@@ -48,7 +49,35 @@ every 10 seconds so clients do not time out.
   table fits in memory.
 - If the model is loading, `/health` answers `503` and `./neo status` says `loading`.
 
+- Another request may be ahead of yours: by default a card serves one at a time, and `./neo status` shows how many wait.
+  [[Several conversations]] lets a card serve up to four side by side. With that on, each is slower while others run.
+
 See [[Performance]] for the numbers to expect.
+
+## A setting stopped working after an update
+
+`SOLO_*` names are not read any more since 0.10.0. `./neo logs` has a line for each one that is still set, for example `neo:
+SOLO_PARK_GB is set but not read any more; its name is NEO_PARK_GB`. Rename it where you set it. See
+[the names](Configuration#the-names-since-080).
+
+## No reasoning on the Messages API
+
+Since 0.10.0 the model reasons there only if the request has a `thinking` field. Send `"thinking": {"type": "adaptive"}`. See
+[Reasoning in the Messages API](API#reasoning-in-the-messages-api).
+
+## Codex stops with "ran out of room in the model's context window"
+
+Set `model_context_window` in `~/.codex/config.toml` to Neo's context size. See [[Setting up tools]].
+
+## Claude Code says the prompt is too long, or does not start
+
+Its context is larger than Neo's, or Neo is older than 0.10.0. Set `CLAUDE_CODE_MAX_CONTEXT_TOKENS` to Neo's context, or give
+Neo a larger one. See [[Setting up tools]].
+
+## A schema is refused
+
+The message names the keyword and where it is. `minimum` and `maximum` work for `type: "integer"` since 0.10.0, but not for `number`. See
+[Constrained output](API#constrained-output).
 
 ## The model repeats itself
 
@@ -63,7 +92,8 @@ Use `stream: true`, or set a long timeout. A non-streamed request answers only w
 ## Several cards: a request went to another card
 
 That is the design: a conversation parked on a card that is busy is handed to a free card and continues there, with the
-same answer. `NEO_POOL_DEBUG=1` logs every routing decision and handover. See [[Several cards]].
+same answer. Until 0.9.0 the opposite could happen too: agents with the same system prompt and tools waited for each other while a card
+was free. 0.10.0 fixes that. `NEO_POOL_DEBUG=1` logs every routing decision and handover. See [[Several cards]].
 
 ## Out of memory, or the computer swaps
 

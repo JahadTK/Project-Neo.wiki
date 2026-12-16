@@ -36,11 +36,12 @@ seconds. **0.8.0 as released does not start with a 1M context** (it lacks about 
 `./neo config context 1047552` starts. A full 1M conversation takes about 16 GB of system memory besides the n-gram table (14 GB of it the
 conversation itself), so about 58 GB with the table in memory.
 
-## Several conversations at once
+## Setting conversations aside
 
 When a request belongs to another conversation, the current one is **set aside in memory** and continued later without
 reading it again: coming back to 105K tokens takes about half a second instead of two minutes. Conversations with the same
-long system prompt share it. One answer is still written at a time per card.
+long system prompt share it. One answer is written at a time per card, unless you turn on [[Several conversations]]: then each of a
+card's slots has a whole context, and a long one fits fewer times.
 
 A prompt that leaves the conversation far back (an earlier message edited or regenerated, or a second question over the
 same long document) continues from the last state snapshot before the point where it differs; snapshots are kept every
@@ -51,8 +52,9 @@ same long document) continues from the last state snapshot before the point wher
 - `conversations_ram`: how much memory they may take, in GB. `auto` (default) is half of what is left next to the n-gram
   table and the system; `0` turns it off. The one unused for longest goes first, on any card (since 0.8.0; before, a card
   short of memory gave up its own conversations first, however recent).
-- `conversations_disk`: GB on the drive for those that no longer fit; `0` (default) is off. These **survive a restart**. The
-  files hold the text of your conversations, readable only by you; they are in `.neo/conversations` or
+- `conversations_disk`: GB on the drive for those that no longer fit; `0` (default) is off. These **survive a restart** (those of
+  2,048 tokens or more). The
+  files hold the text of your conversations, readable only by you. The files are in `.neo/conversations` or
   `conversations_folder`. With several cards they share that one place, so a stored conversation continues on whichever
   card is free.
 
@@ -86,6 +88,13 @@ nothing stored is continued). Any
 change of the engine that alters a stored bit changes that hash, so the conversations an earlier version stored are read
 again, and a version that leaves every bit alone keeps them.
 
+- **0.10.0** changes no arithmetic, so **conversations stored by 0.9.0 are continued**, with one slot or several. (Very large
+  contexts with several slots read prompts in smaller parts, and a different part size means reading them again.) It fixes a fault in every
+  earlier version: if the model ended a raw completion (`/v1/completions`) by itself, another conversation came in
+  between, and the first one's prompt and answer were then sent back exactly as they were, the first new token was chosen from
+  the wrong place. Chats, a repeated prompt, "regenerate" and a retry were not affected. One case is left: a
+  conversation that 0.9.0 or earlier set aside, continued and then stored, whose raw text is sent back ending exactly where it was set
+  aside. It is right again once the conversation has been read anew.
 - **0.9.0** changes no arithmetic, so **conversations stored by 0.8.0 are continued**. It also fixes a fault in how a
   restored conversation went on, in every version from 0.6.0 to 0.8.0: if it had ended inside a block of 4 tokens, and the
   server had been restarted (or the conversation had moved to a card that had not read that far), that one block got a
