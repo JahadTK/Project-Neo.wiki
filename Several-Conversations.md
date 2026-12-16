@@ -12,7 +12,7 @@ Or on the [[Web page]]: Advanced, "At once on each card", then "Apply and restar
 
 ## When to use it, and when not
 
-**Use it** when several people or programs share one card. Nobody waits for a free card any more: a short question is
+**Use it** when several people or programs share one card. Nobody waits while a slot is free: a short question is
 answered while a long answer is written or a long prompt is read, and the card writes more in total.
 
 **Leave it at 1** when

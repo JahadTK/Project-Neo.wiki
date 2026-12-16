@@ -53,8 +53,8 @@ same long document) continues from the last state snapshot before the point wher
   table and the system; `0` turns it off. The one unused for longest goes first, on any card (since 0.8.0; before, a card
   short of memory gave up its own conversations first, however recent).
 - `conversations_disk`: GB on the drive for those that no longer fit; `0` (default) is off. These **survive a restart** (those of
-  2,048 tokens or more). The
-  files hold the text of your conversations, readable only by you. The files are in `.neo/conversations` or
+  2,048 tokens or more). The files
+  hold the text of your conversations, readable only by you; they are in `.neo/conversations` or
   `conversations_folder`. With several cards they share that one place, so a stored conversation continues on whichever
   card is free.
 
