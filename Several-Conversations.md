@@ -25,7 +25,7 @@ answered while a long answer is written or a long prompt is read, and the card w
 
 ## What to expect
 
-All figures on this page are from one P100 with development builds of 0.10.0, in tokens per second. What each test did is said with its table.
+All figures on this page are from one P100 with 0.10.0 or its development builds, in tokens per second. What each test did is said with its table.
 
 ### Everyone writes
 
@@ -36,6 +36,8 @@ One to four conversations, greedy, 64K context, each past its prompt; measured w
 | all together, short prompts | 129 | 140 | 148 | 148 |
 | all together, at 14K to 18K tokens of context | 108 | 120 | 130 | 131 |
 | longest pause between two pieces of text, short prompts | 26 ms | 45 ms | 66 ms | 80 ms |
+
+![One to four conversations writing at once](https://raw.githubusercontent.com/JahadTK/Project-Neo/v0.10.1/docs/images/wiki/neo-slots-writing.png)
 
 The conversations share the steps of the model, so the card does more work than for one: about 20% more with two, 25% with
 three and 29% with four. The sums in the table grow by less, since they also depend on what each conversation writes: text
@@ -58,15 +60,20 @@ writes at about 18K tokens of context; 80K context, two slots:
 | `reading` | 865 | 20 |
 | each of them alone | 1,041 | about 107 |
 
-The split is the same with more conversations. Prompts of 60K tokens and writers at about 16K, `balanced`, 80K context,
-four slots:
+The split is the same with three and four conversations. Prompts of 60K tokens and writers at about 16K, 80K context, four slots;
+reading / writing, all together:
 
-| reading + writing | reading, all together | writing, all together |
-| --- | ---: | ---: |
-| 1 + 3 | 661 | 48 |
-| 2 + 2 | 663 | 45 |
-| 3 + 1 | 663 | 41 |
-| 4 + 0 | 1,052 | |
+| reading + writing | `writing` | `balanced` | `reading` |
+| --- | ---: | ---: | ---: |
+| 1 + 2 | 431 / 67 | 667 / 45 | 874 / 20 |
+| 2 + 1 | 426 / 67 | 667 / 41 | 876 / 18 |
+| 1 + 3 | 430 / 77 | 661 / 48 | 867 / 21 |
+| 2 + 2 | 432 / 67 | 672 / 44 | 877 / 20 |
+| 3 + 1 | 427 / 66 | 665 / 42 | 877 / 18 |
+
+Four prompts with nobody writing are read at 1,052 together.
+
+![Reading and writing at the same time, for each balance](https://raw.githubusercontent.com/JahadTK/Project-Neo/v0.10.1/docs/images/wiki/neo-slots-balance.png)
 
 At `balanced`, a writer waits about 70 ms at most between two pieces of text while a part is read, and 150 to 240 ms once
 for each part, where one ends and the next begins.
@@ -154,7 +161,7 @@ If that is not the card the conversation is on, the conversation is handed over 
 
 ## Watching it
 
-The [[Web page]] shows how many slots of a card are busy and what each is doing. `GET /metrics` has `neo_card_slots`,
+The [[Web page]] has a tile for each slot of a card, with its speeds, context and progress. `GET /metrics` has `neo_card_slots`,
 `neo_card_conversations_running`, `neo_card_steps_total` and `neo_card_shared_steps_total` (steps that several conversations
 shared); see [Metrics](API#metrics).
 

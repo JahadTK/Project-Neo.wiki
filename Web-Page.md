@@ -13,12 +13,25 @@ It has three tabs: **Monitor**, **Advanced** and **Hardware**.
 - what the cards write now and how fast prompts were read, drafting, and parked conversations;
 - the processor, memory, the drives (how full the space for stored conversations is, and their activity) and power (cards
   and processor, and tokens per watt-hour);
-- every card in the computer, in number order: Project Neo's cards solid, the others dashed. With [[Several conversations]] on a card, how many
-  of its slots are busy and what each is doing;
+- every card in the computer, in number order: Project Neo's cards solid, the others dashed;
 - the queue, the latest requests (click one for its details, or open the last 100), and a timeline of what each card did
   over the last 1 to 60 minutes.
 
 Each panel opens a pop-up with more: every processor thread, each drive, each card's clocks, link and limits.
+
+### A card's box
+
+Since 0.10.1 a card's box has one tile for each conversation it can serve (its slots, see [[Several conversations]]), like the cores
+of a processor. The box has the same size with one to four of them. A tile shows:
+
+- the writing and the reading speed. What the slot does not do now is dimmed: that is the speed it had last;
+- a graph of both over the last two minutes;
+- a bar: how full the context is, or how far the prompt is read, with the time it still needs;
+- the conversation, and how many tokens this answer has so far.
+
+Above the tiles stand the speeds of the whole card and, with several slots, the `balance` and `prompt_order` in use. The count at the top
+of the page is of conversations, not cards. A card that Project Neo does not use shows its load, power, memory and clock instead.
+With many cards the tiles are narrower and leave out what does not fit; the pop-up has it all.
 
 ### Load the model here
 
