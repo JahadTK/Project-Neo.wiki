@@ -137,6 +137,9 @@ names for it.
 | `NEO_DRAFT_SET` | `engine/data/draft_set_qwen4.txt` | the MTP draft vocabulary: the 64K tokens the model generates most (`bench/draft_corpus.py`, `bench/draft_set.py`); empty means token ids 0..65535 |
 | `NEO_NGRAM` | `ram` | `ssd`: the n-gram table stays on the drive and its rows are read as needed; `./neo` sets it from `ngram` |
 | `NEO_NGRAM_WARM` | `1` | with `NEO_NGRAM=ram`: page the table and token embedding into the page cache in the background at load; `./neo` sets it from `ngram_warm` |
+| `NEO_DRAFT_MATCH` | `10` | (0.10.2) a guess from earlier text of the conversation is drafted only from this many matching tokens on; `3` is 0.10.1's |
+| `NEO_DRAFT_ODDS` | `1` | (0.10.2) an MTP draft goes into the window only while its chance of being accepted pays for it; `0` is 0.10.1's gate. `NEO_DRAFT_ODDS=0 NEO_DRAFT_MATCH=3` gives 0.10.1's drafting |
+| `NEO_MTP_MAX` | `5` | the most MTP drafts in a row (5 at most; 3 with `NEO_DRAFT_ODDS=0`) |
 | `NEO_CALIBRATE` | `1` | measure draft costs at load; `0` uses fixed costs, for repeatable drafting in A/B tests of outputs |
 | `NEO_GEMM_H2` | `1` | half2 prompt GEMM (see [[Numerics]]); `0` restores the fp32 GEMM |
 | `NEO_GEMM_N` | `1` | the k_gemmN family of prompt GEMMs; `0` restores the earlier half2 kernel |

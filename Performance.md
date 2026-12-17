@@ -3,8 +3,40 @@
 All numbers are from Tesla P100-PCIE-16GB cards at stock clocks (1328 MHz, 175 W limit), tokens per second, unless stated
 otherwise.
 
-**0.10.0** and **0.10.1** change nothing in how one conversation at a time is computed, so the figures for 0.9.0 below were not taken again. What is new is
-several at once on one card.
+**0.10.2** writes faster: a faster sampler and better drafting. **0.10.0** and **0.10.1** changed nothing in how one
+conversation at a time is computed; what was new there is several at once on one card. Prompt reading is still 0.9.0's.
+
+## 0.10.2 against 0.10.1, one card
+
+Three runs each, 0.10.1 and 0.10.2 alternating, a fresh server per run, on prompts not used to tune the drafting
+(`bench/draft_kinds.py`: prose, chat, code, JSON, reasoning, edits and other languages). "The model's sampling" is
+temperature 1.0, top-p 0.95, top-k 20: the model's own recommendation and Neo's default. Tokens per second:
+
+| test | 0.10.1 | 0.10.2 | change |
+| --- | ---: | ---: | ---: |
+| mixed texts, the model's sampling, reasoning off | 97.9 | 115.5 | +18% |
+| the same with reasoning on (default effort) | 89.9 | 105.6 | +17% |
+| mixed texts, temperature 0.7 / top-p 0.80 (one run) | 100.2 | 116.1 | +16% |
+| mixed texts, greedy | 116.9 | 123.4 | +5.6% |
+| fresh text (`bench.py`), greedy | 108.8 | 115.2 | +5.7% |
+| drafting tasks, at the start of the context / at ~15K tokens, greedy | 119.4 / 104.6 | 125.1 / 108.8 | +4.6 / +4.0% |
+| a code edit at temperature 1.0 / greedy | 183.3 / 201.6 | 189.7 / 198.5 | +3.5 / -1.5% |
+| two / four conversations on one card (`slots`), all together | 113.9 / 122.9 | 124.3 / 134.1 | +9% |
+
+By kind of text, at the model's sampling: prose 79 to 93, chat 87 to 106, other languages 78 to 95, code 109 to 129, JSON 98
+to 120, reasoning 112 to 127, edits 167 to 178.
+
+Where it comes from, about half each:
+
+- **The sampler.** With top-k or top-p, picking a token looked for its cut over the whole 248K-token row many times in each
+  step, about 3 ms of a 15 to 20 ms step. It now looks over a short list of the tokens near the top and finds the same cut:
+  the tokens drawn are the same, to the last bit. Greedy answers do not use it.
+- **Drafting.** A guess from earlier text of the same conversation is used only from 10 matching tokens on: on shorter matches
+  it was right half as often as the model's MTP drafts at the same places. Each MTP draft goes into the window only while
+  its chance of being accepted pays for the extra column. Of the drafted tokens, 81% are now accepted, against 71%.
+
+Greedy and seeded answers can differ from 0.10.1's in places: see [[Numerics]]. Both versions got all 30 known-answer tasks of
+`bench/known_answers.json` right. `NEO_DRAFT_ODDS=0 NEO_DRAFT_MATCH=3` gives 0.10.1's drafting back.
 
 ## Several conversations on one card
 
@@ -102,14 +134,20 @@ gates, and `NEO_MVS_H16=0` for 0.6.2's arithmetic: [[Numerics]].
 
 ## Several cards
 
-N identical conversations (or prompts) at once, one per card, 64K context, greedy (`bench/cards.py`), 0.9.0. Each
-cell is the rate of each conversation or prompt / the sum of the rates:
+N identical conversations (or prompts) at once, one per card, 64K context (`bench/cards.py`), 0.10.2, two runs each.
+Each cell is the rate of each conversation or prompt / the sum of the rates:
 
 | | 1 card | 2 cards | 3 cards |
 | --- | --- | --- | --- |
-| writing, fresh text, 300 tokens | 108.4 / 108.2 | 108.6 / 216.9 | 108.6 / 325.0 (3.00x) |
-| writing a long answer, 2,048 tokens | 99.0 / 99.0 | 98.6 / 197.2 | 99.0 / 297.0 |
-| reading a fresh 60K-token prompt | 1051 / 1051 | 1050 / 2099 | 1045 / 3135 (2.98x) |
+| writing, fresh text, 300 tokens, greedy | 113.9 / 113.8 | 113.9 / 227.5 | 114.4 / 341.9 (3.00x) |
+| the same at the model's sampling (1.0 / 0.95 / 20) | 101.9 / 101.8 | 102.5 / 204.4 | 102.6 / 306.8 (3.01x) |
+| writing a long answer, 2,048 tokens, greedy | 102.1 / 102.0 | 102.3 / 204.8 | 101.8 / 305.4 |
+| reading a fresh 60K-token prompt (0.9.0) | 1051 / 1051 | 1050 / 2099 | 1045 / 3135 (2.98x) |
+
+0.10.1's, in the same runs: fresh text 107.5 / 107.4, 108.0 / 215.7 and 107.9 / 323.1 on 1, 2 and 3 cards; at the model's
+sampling 86.7 / 86.5, 87.7 / 175.2 and 87.3 / 261.7; long answers 98.5 / 98.5, 98.0 / 196.0 and 98.9 / 296.6.
+
+0.9.0's: fresh text 108.4 / 108.2, 108.6 / 216.9 and 108.6 / 325.0; long answers 99.0 / 99.0, 98.6 / 197.2 and 99.0 / 297.0.
 
 0.8.0's, in the same runs: fresh text 108.0 / 107.9, 108.6 / 217.1 and 108.1 / 323.7 on 1, 2 and 3 cards; long answers 98.3 / 98.3, 98.9 / 197.8
 and 97.9 / 293.7.
@@ -193,8 +231,8 @@ llama.cpp is upstream commit d264076 on the same card with the same model file, 
 MTP drafting on (`bench/llama_ref.sh`). Project Neo drafts with the model's MTP block and with n-gram lookup.
 
 > Drafted tokens are accepted only when they match the model's own choice, but draft windows add up their floating-point
-> sums in a different order from single-token decoding, partly in half precision, so greedy text can occasionally differ
-> from a run without drafting.
+> sums in a different order from single-token decoding, partly in half precision, so greedy text often differs in places
+> from a run without drafting, at near ties (see [[Numerics]]).
 
 ## One card against two (0.10.1)
 

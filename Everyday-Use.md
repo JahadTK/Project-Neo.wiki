@@ -25,7 +25,7 @@
 ## What `status` tells you
 
 ```
-Project Neo 0.10.1
+Project Neo 0.10.2
   address   http://127.0.0.1:8094/v1
   state     ready, up 2 minutes, 0 working, 0 waiting
   model     Qwen4-35B-A3B, GSQ-RCO (ISTA-DASLab) (variant ista)
@@ -35,7 +35,7 @@ Project Neo 0.10.1
   card 0    Tesla P100-PCIE-16GB, 436 MiB free, 12 requests
   card 1    Tesla P100-PCIE-16GB, 436 MiB free, 9 requests, 1 conversations taken over, 0 handed on
   together  2 cards, one port; 7 conversations known
-  process   12345, version 0.10.1
+  process   12345, version 0.10.2
 ```
 
 With one card the line reads `card` instead of `card N`, and there is no `together` line. The per-card counts are requests

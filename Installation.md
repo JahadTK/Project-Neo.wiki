@@ -137,6 +137,8 @@ before 0.5.1 keeps the ISTA file, and `./neo config variant swift` switches afte
 stored by one model file is never continued by the other: its stored state is tied to the file, so after a switch it is
 read again. `./neo update --rollback` goes back to the version before. Project Neo never looks for updates by itself.
 
+**To 0.10.2:** nothing to do. Conversations stored by 0.10.0 and 0.10.1 are continued.
+
 **To 0.10.1:** nothing to do. Conversations stored by 0.10.0 are continued.
 
 **To 0.10.0:**

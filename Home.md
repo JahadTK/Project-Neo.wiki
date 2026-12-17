@@ -5,6 +5,9 @@ from scratch for `sm_60` and for this model's GGUF; it does not link ggml or lla
 quantized block layouts). Every weight the GPU multiplies sits in VRAM, and it serves OpenAI and Anthropic API requests with tool
 calls for agents.
 
+**New in 0.10.2:** writing is about 18% faster at the model's own sampling settings, and about 5% greedy: a faster
+sampler and better drafting ([[Performance]]).
+
 **New in 0.10.1:** the [[Web page]] shows every conversation of a card in a tile of its own. The engine is 0.10.0's.
 
 **New in 0.10.0:** a card can serve [[Several conversations]] at once, and a long prompt no longer stops the answers being
@@ -87,5 +90,5 @@ and the place to start.
 
 ## Version
 
-This wiki describes **0.10.1**. Each release has its own notes on the
+This wiki describes **0.10.2**. Each release has its own notes on the
 [releases page](https://github.com/JahadTK/Project-Neo/releases); the changelog is in the repository.

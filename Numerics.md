@@ -219,9 +219,17 @@ How far the logits moved with each change of the kernels, and against which earl
 
 Drafted tokens are accepted only when they match the model's own choice, so the output is a sample of the model itself.
 But draft windows add up their floating-point sums in a different order from single-token decoding, partly in half
-precision, so **greedy text can occasionally differ** from a run without drafting. Draft lengths also depend on costs
-timed at load, so two server starts can differ too; `NEO_CALIBRATE=0` fixes the costs and makes drafting repeatable for
-A/B tests of outputs.
+precision, so **greedy text often differs in places** from a run without drafting, where two tokens are nearly tied. Of 28
+test answers, 0.10.1's differ in 23 from its own answers with drafting off. Draft lengths also depend on costs timed at
+load, so two server starts can differ too; `NEO_CALIBRATE=0` fixes the costs and makes drafting repeatable for A/B tests
+of outputs.
+
+0.10.2 chooses its windows differently (a lookup only from 10 matching tokens; an MTP draft only while its chance of being
+accepted pays for it), so other tokens are checked together, and 24 of the same 28 answers differ somewhere from 0.10.1's.
+With 0.10.1's windows (`NEO_DRAFT_ODDS=0 NEO_DRAFT_MATCH=3`, with `NEO_CALIBRATE=0`) all 28 are the same, and with drafting
+off both versions give the same 28. Both get all 30 known-answer tasks right. The window's length never depends on a
+random draw, so sampling keeps the model's distribution: 1,800 sampled answers of each version are alike as a whole.
+The faster sampler of 0.10.2 draws the same tokens as before, to the last bit.
 
 ## What is not claimed
 

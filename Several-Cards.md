@@ -22,14 +22,15 @@ several-card server, also on one card, with the cards numbered as `nvidia-smi` n
 
 ## What it gives you
 
-N identical conversations (or prompts) at once, one per card, 64K context, greedy (`bench/cards.py`), 0.9.0, two runs each
-(reading: three). Each cell is the rate of each conversation or prompt / the sum of the rates, in tokens/s:
+N identical conversations (or prompts) at once, one per card, 64K context (`bench/cards.py`), 0.10.2, two runs each
+(reading: three, with 0.9.0, whose prompt reading 0.10.2 keeps). Each cell is the rate of each conversation or prompt / the sum of the rates, in tokens/s:
 
 | | 1 card | 2 cards | 3 cards |
 | --- | --- | --- | --- |
-| writing, fresh text, 300 tokens | 108.4 / 108.2 | 108.6 / 216.9 | 108.6 / 325.0 (3.00x) |
-| writing a long answer, 2,048 tokens | 99.0 / 99.0 | 98.6 / 197.2 | 99.0 / 297.0 |
-| reading a fresh 60K-token prompt | 1051 / 1051 | 1050 / 2099 | 1045 / 3135 (2.98x) |
+| writing, fresh text, 300 tokens, greedy | 113.9 / 113.8 | 113.9 / 227.5 | 114.4 / 341.9 (3.00x) |
+| the same at the model's sampling (1.0 / 0.95 / 20) | 101.9 / 101.8 | 102.5 / 204.4 | 102.6 / 306.8 (3.01x) |
+| writing a long answer, 2,048 tokens, greedy | 102.1 / 102.0 | 102.3 / 204.8 | 101.8 / 305.4 |
+| reading a fresh 60K-token prompt (0.9.0) | 1051 / 1051 | 1050 / 2099 | 1045 / 3135 (2.98x) |
 
 What the two figures mean, and what is left out of both:
 
@@ -50,7 +51,7 @@ round also waits for the prompts to be read. The figures before 0.7.0, the end-t
 ![Writing and prompt reading on one, two and three cards: the rate of each conversation or prompt, and the sum](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-scaling.png)
 
 **The cards add up; a single answer or prompt does not get faster.** One conversation on three cards is written at the same
-~108 tokens/s as on one card.
+~114 tokens/s as on one card (greedy).
 
 The third card of the test machine sits on PCIe x8 and is as fast as the two on x16. Greedy answers can occasionally
 differ by a few words between cards in the fresh case, through drafting (see [[Numerics]]); the token counts stay the
