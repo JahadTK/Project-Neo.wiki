@@ -57,7 +57,9 @@ i9-7900X (10 cores), by image size:
 | 1024x768 | 450 (scaled) | 6.1 s |
 | 1920x400 | 480 (scaled) | 6.7 s |
 
-That is with AVX-512; with AVX2 only, about 15% more (7.6 s for 480 tokens). The encoder picks the best the CPU has when it
+That is with AVX-512; with AVX2 only, about 15% more (7.6 s for 480 tokens). Without AVX2 (Intel before 2013, such as the
+Xeon E5 v1 and v2) it works, with the same result but for rounding, and takes far too long for everyday use: a 640x480 photo
+took 90 s on this processor held to its basic instructions, against 5.0 s with AVX2. The encoder picks the best the CPU has when it
 starts. The time grows with the tokens an image becomes, not with its file size; while two cards write answers, an encode
 takes about 30% longer, and the cards lose no speed.
 

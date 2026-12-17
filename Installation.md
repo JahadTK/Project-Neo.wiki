@@ -13,7 +13,7 @@ helper needs `sudo` (`sudo ./neo hardware enable`), and only if you want it.
 | driver | **NVIDIA driver 525 to 580**, with the proprietary kernel module. 580 is the last branch that supports the P100; newer ones do not, and neither do the packages ending in `-open`. |
 | memory | **8 GB at least**, the same for one card or three: the 41 GB n-gram table is shared by every card and counted once. With about 46 GB free (a 64 GB computer) it is kept in memory, which is fastest; with less, it is read from an SSD, which is nearly as fast. See [[Memory and the n-gram table]]. |
 | drive | an **SSD**, with about 58 GB free. A hard disk is not suitable, unless the n-gram table fits into memory. |
-| processor | any 64-bit Intel or AMD processor; AVX2 is not needed. |
+| processor | any 64-bit Intel or AMD processor. Images need AVX2 to be practical: about 5 seconds for a photo, against a minute and a half or more without it. |
 
 A P100 that the computer does not show at all usually needs **"Above 4G Decoding"** turned on in the BIOS, and its power
 cable, which is the processor (EPS) type rather than a PCIe one.
