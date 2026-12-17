@@ -172,23 +172,22 @@ tokens/s on that fresh test: lower, because each round also waits for the prompt
 
 The move itself, from `/stats`, with a 768K context on two cards (0.5.0). ms: milliseconds, thousandths of a second.
 
-## Against llama.cpp (0.5.0)
+## Against llama.cpp (0.10.1)
 
 ![Project Neo against llama.cpp on the same card](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-speed.png)
 
-| test | Project Neo, 64K context | llama.cpp d264076 | ratio |
+| test, tokens per second | Project Neo, 64K context | llama.cpp d264076 | ratio |
 | --- | ---: | ---: | ---: |
-| writing, fresh text | 101.1 | 44.4 | 2.3x |
-| code edits (a .py file repeated with a change) | 157.7 | 57.7 | 2.7x |
-| doc edits (a .md file repeated with a change) | 164.5 | 62.0 | 2.7x |
-| reading a 38.8K-token prompt | 920 | 395 | 2.3x |
-| writing after the long read | 86.7 | 33.1 | 2.6x |
-| reading a 2K / 8K-token prompt | 854 / 918 | 522 / 506 | 1.6x / 1.8x |
+| writing, fresh text | 108.3 | 44.4 | 2.4x |
+| code edits (a .py file repeated with a change) | 192.4 | 57.7 | 3.3x |
+| doc edits (a .md file repeated with a change) | 198.6 | 62.0 | 3.2x |
+| reading a 38.8K-token prompt | 1,016 | 395 | 2.6x |
+| writing after the long read | 84.7 | 33.1 | 2.6x |
+| reading a 2K / 8K-token prompt | 954 / 1,013 | 522 / 506 | 1.8x / 2.0x |
 
-These are the 0.5.0 numbers, measured against 0.4.0 on the same card in four alternating runs: fresh decode was within
-0.03% of 0.4.0, and the rest unchanged. No later version has been measured against llama.cpp again; what 0.7.0 to 0.9.0
-gained is above. The 768K-context column of 0.4.0 was measured separately and is not repeated here; a 768K context costs nothing
-measurable in speed for short prompts (see [[Long conversations]]).
+Project Neo: 0.10.1, 16 December 2026, the mean of three runs with a fresh server each. The card was hot (78 to 79 °C) and
+averaged 1,255 to 1,297 MHz of its 1,328, so reading the long prompt went from 1,052 tokens per second in the first run to 991
+in the last. llama.cpp was measured on 8 December and not again: a newer version may be faster.
 
 llama.cpp is upstream commit d264076 on the same card with the same model file, built for `sm_60` with CUDA 12.6, with its
 MTP drafting on (`bench/llama_ref.sh`). Project Neo drafts with the model's MTP block and with n-gram lookup.
@@ -197,18 +196,19 @@ MTP drafting on (`bench/llama_ref.sh`). Project Neo drafts with the model's MTP 
 > sums in a different order from single-token decoding, partly in half precision, so greedy text can occasionally differ
 > from a run without drafting.
 
-## One card against two (0.5.0)
+## One card against two (0.10.1)
 
 ![One Tesla P100 against two](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-vs-2card.png)
 
-For context, the same tests on two 2-card engines, each tensor-split over two P100s:
+For context, the same tests on two 2-card engines, each tensor-split over two P100s, in tokens per second. Project Neo is the
+0.10.1 run above; the other two were measured on 9 December 2026:
 
 | test | Project Neo, 1 card | [TK-P100](https://github.com/JahadTK/TK-P100), 2 cards | [Scream-P100](https://github.com/Megla123/Scream-P100) q4e, 2 cards |
 | --- | ---: | ---: | ---: |
-| writing, fresh text | 101.1 | 149.6 | 158.4 |
-| code / doc edits | 157.7 / 164.5 | 308 / 333 | 321 / 339 |
-| reading a 38.8K-token prompt | 920 | 1884 | 2116 |
-| writing after the long read | 86.7 | 131 | 129 |
+| writing, fresh text | 108.3 | 149.6 | 158.4 |
+| code / doc edits | 192.4 / 198.6 | 308 / 333 | 321 / 339 |
+| reading a 38.8K-token prompt | 1,016 | 1,884 | 2,116 |
+| writing after the long read | 84.7 | 131 | 129 |
 
 The 2-card engines run a different file, Unsloth's UD-Q4_K_XL GGUF of the same model, because neither of them can load
 IQ3_XXS. So this is not a like-for-like comparison of engines: it shows what one card does next to two. Those two engines

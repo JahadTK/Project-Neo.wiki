@@ -63,7 +63,7 @@ took 90 s on this processor held to its basic instructions, against 5.0 s with A
 starts. The time grows with the tokens an image becomes, not with its file size; while two cards write answers, an encode
 takes about 30% longer, and the cards lose no speed.
 
-![Encode time by image size, AVX-512 and AVX2](https://raw.githubusercontent.com/JahadTK/Project-Neo/v0.8.0/docs/images/wiki/neo-image-encode.png)
+![Encode time by image size, AVX-512 and AVX2](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/wiki/neo-image-encode.png)
 
 ## Against llama.cpp
 
