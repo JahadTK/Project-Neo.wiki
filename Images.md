@@ -50,7 +50,7 @@ keeps detail.
 
 i9-7900X (10 cores), by image size:
 
-| image | tokens | time |
+| image | tokens | time, with AVX-512 |
 | --- | ---: | ---: |
 | 320x240 | 80 | 0.8 s |
 | 768x576 | 432 | 5.8 s |
@@ -59,7 +59,7 @@ i9-7900X (10 cores), by image size:
 
 That is with AVX-512; with AVX2 only, about 15% more (7.6 s for 480 tokens). Without AVX2 (Intel before 2013, such as the
 Xeon E5 v1 and v2) it works, with the same result but for rounding, and takes far too long for everyday use: a 640x480 photo
-took 90 s on this processor held to its basic instructions, against 5.0 s with AVX2. The encoder picks the best the CPU has when it
+took 90 s on this processor held to its basic instructions, against 5.0 s with AVX2 and 4.1 s with AVX-512. The encoder picks the best the CPU has when it
 starts. The time grows with the tokens an image becomes, not with its file size; while two cards write answers, an encode
 takes about 30% longer, and the cards lose no speed.
 
@@ -95,7 +95,8 @@ With HTTP 400 and a message that names the image:
 - a file that is cut off or damaged;
 - more than 50 megapixels, a side over 32,768 pixels, or sides more than 200 times apart;
 - a file over `image_max_mb` (20 MB by default);
-- images in other than user messages.
+- images in other than user messages. (Images in a tool result are read on the Messages and Responses APIs, not in chat
+  completions.)
 
 An image that cannot be read always fails the request; it is never dropped.
 

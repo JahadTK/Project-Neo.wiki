@@ -25,7 +25,7 @@ answered while a long answer is written or a long prompt is read, and the card w
 
 ## What to expect
 
-All figures on this page are from one P100 with 0.10.0 or its development builds, in tokens per second. What each test did is said with its table.
+All figures on this page are from one P100 with 0.10.0 or its development builds, in tokens per second unless the table says seconds or ms. What each test did is said with its table.
 
 ### Everyone writes
 
@@ -35,7 +35,7 @@ One to four conversations, greedy, 64K context, each past its prompt; measured w
 | --- | ---: | ---: | ---: | ---: |
 | all together, short prompts | 129 | 140 | 148 | 148 |
 | all together, at 14K to 18K tokens of context | 108 | 120 | 130 | 131 |
-| longest pause between two pieces of text, short prompts | 26 ms | 45 ms | 66 ms | 80 ms |
+| longest pause between two pieces of text, short prompts (milliseconds) | 26 ms | 45 ms | 66 ms | 80 ms |
 
 ![One to four conversations writing at once](https://raw.githubusercontent.com/JahadTK/Project-Neo/v0.10.1/docs/images/wiki/neo-slots-writing.png)
 

@@ -38,7 +38,7 @@ OpenAI and Anthropic APIs and, with several cards, decides which card serves eac
 | file | what |
 | --- | --- |
 | `server/neo_server.py` | the HTTP side, the tokenizer, the request path; one card |
-| `server/multi_gpu_server.py` | the same server for several cards |
+| `server/multi_gpu_server.py` | the same server for several cards; `./neo` always starts this one, also for one card |
 | `server/pool.py` | routing to cards and slots, and conversation handover between cards |
 | `server/serving.py` | the queue, clients that leave, streams that stay alive |
 | `server/tool_calls.py` | tool-call parsing and rendering |

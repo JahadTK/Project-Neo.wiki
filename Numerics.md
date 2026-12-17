@@ -206,16 +206,14 @@ All figures below are the **0.5.0 release build** (0.5.1 uses the same engine, u
 | perplexity, ggml-cuda text | Project Neo 2.2014, llama.cpp 2.2022 ± 0.031 |
 | perplexity, Vim `version9.txt` | Project Neo 3.3893, llama.cpp 3.3880 ± 0.052 |
 | perplexity, 8192-token chunks | Project Neo 1.6921 / 2.7941 (ggml-cuda / vim9) |
-| logits vs llama.cpp, 113-token prompt | KL 0 / top-1 100% |
-| logits vs llama.cpp, ~8K tokens | KL 2.2e-3 / top-1 100% |
 | needle retrieval | 3/3 at 43.8K tokens |
 | K/V streaming vs all-on-card | bit-identical logits and texts, checked to 94K tokens and at 257K |
 | loop guard `off` vs `nudge` with no detection | byte-identical, 36/36 answers |
 | logprobs vs a CPU reference in double (0.7.0) | within 2.9e-6, also for drafted answers replayed window by window |
 | constrained output (0.7.0) | 68 offline and 25 live checks, every answer valid against its schema |
 
-Earlier builds' figures, for reference: the first half2 GEMM (k_gemmN) measured KL 9.3e-3 / top-1 96.5% at 113 tokens and
-1.7e-3 / 99.2% at ~8K, with perplexity 2.2013 / 3.3868. The later kernels improved on that to the 0.5.0 figures above.
+How far the logits moved with each change of the kernels, and against which earlier kernel, is with that change
+[above](#the-kernel-changes-before-070-and-their-gates).
 
 ## Drafting and exactness
 
@@ -227,6 +225,6 @@ A/B tests of outputs.
 
 ## What is not claimed
 
-- The engine does not reproduce llama.cpp's logits exactly; it matches within fp32 rounding, which is what the perplexity
-  and top-1 figures above measure.
+- The engine does not reproduce llama.cpp's logits exactly; some sums are partly in half precision
+  ([Precision](#precision)). How close it is, is what the perplexity figures above measure.
 - Speed benchmarks run with the loop guard off, so the numbers in [[Performance]] are the plain engine's.

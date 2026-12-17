@@ -12,7 +12,7 @@ the cards' decode rates add up. There is no limit in the server; use as many car
 Since 0.6.1 cards are added and taken off **while the server runs**, from the [[Web page]]:
 
 - **"Load the model here"** on a free P100: the model loads there in about 15 seconds while the other cards keep writing at
-  full speed (measured: 92 tokens/s on the card already serving, against 91 alone);
+  full speed (measured with 0.6.1: 92 tokens/s on the card already serving, against 91 alone);
 - **"Take the model off this card"** in a card's pop-up: the card finishes the answer it is writing, then hands its
   conversations to the others, which continue them without reading them again;
 - the **Cards** setting on the Advanced tab does either.
@@ -57,7 +57,7 @@ differ by a few words between cards in the fresh case, through drafting (see [[N
 same.
 
 The measurements are from three cards because that is how many the test machine has; there is no limit in the server.
-Each card is one worker thread with its own copy of the model, so the sum of the decode rates grows with the number of
+Each card is a worker with its own copy of the model, so the sum of the decode rates grows with the number of
 cards until the computer runs out of cards, PCIe lanes or memory for the shared conversation store.
 
 With more conversations than cards the others wait their turn, and the cards still add up. Or let each card serve
@@ -74,7 +74,8 @@ A conversation parked on a card that is now busy with another one is **handed to
 
 ![A conversation moves to a free card](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-handover.png)
 
-The move itself, from `/stats`, with a 768K context on two cards.
+The move itself, from `/stats`, with a 768K context on two cards (0.5.0). The times are in **milliseconds**, thousandths of a second,
+also in the picture. Reading 250,000 tokens again would take about 4 minutes at 0.9.0's speed.
 
 The answer is the same as if the conversation had never moved (from 0.6.0 to 0.8.0 one index key could be wrong after a
 move, see [[Long conversations]]; fixed in 0.9.0). If it cannot be handed over (it was evicted, or too little of
@@ -96,7 +97,7 @@ and 84 of 84 without were the one used longest ago.
 
 ## How it works
 
-- **One process, one worker thread per card**, each with its own complete model in that card's VRAM.
+- **One process, one worker per card** (one per slot, with several slots), each card with its own complete model in that card's VRAM.
 - **One conversation store for all cards** (pinned system memory, 4,096-token pages), so a parked conversation is a list of
   pages any card can pick up. The 41 GB n-gram table is shared and counted once.
 - **Routing**: which card serves a request is decided by its tokens, see [below](#which-card-serves-a-request).
@@ -140,7 +141,6 @@ If you worked around it with an `X-Conversation-Id` header, you can leave it out
   is one budget for all cards (`conversations_ram`).
 - **A card that fails to load stops the start**, and the message names the card. A half-working pool would silently halve
   the throughput.
-- **One card runs the same server** since 0.6.1, so a second card can be added later without a restart. Text answers
-  are byte-identical to 0.6.0's.
+- **One card runs the same server** since 0.6.1, so a second card can be added later without a restart.
 - **Forced tool calls** (`tool_choice` with several tools) are chosen on the card that serves the request; before 0.6.1
   they were chosen on the first card's engine.

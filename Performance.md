@@ -3,7 +3,7 @@
 All numbers are from Tesla P100-PCIE-16GB cards at stock clocks (1328 MHz, 175 W limit), tokens per second, unless stated
 otherwise.
 
-**0.10.0** changes nothing in how one conversation at a time is computed, so the figures for 0.9.0 below were not taken again. What is new is
+**0.10.0** and **0.10.1** change nothing in how one conversation at a time is computed, so the figures for 0.9.0 below were not taken again. What is new is
 several at once on one card.
 
 ## Several conversations on one card
@@ -170,7 +170,7 @@ tokens/s on that fresh test: lower, because each round also waits for the prompt
 | 50,000 tokens | 7 ms | none (50,049 tokens reused) |
 | 250,000 tokens | 35 ms | none (250,049 tokens reused) |
 
-The move itself, from `/stats`, with a 768K context on two cards.
+The move itself, from `/stats`, with a 768K context on two cards (0.5.0). ms: milliseconds, thousandths of a second.
 
 ## Against llama.cpp (0.5.0)
 
@@ -186,8 +186,8 @@ The move itself, from `/stats`, with a 768K context on two cards.
 | reading a 2K / 8K-token prompt | 854 / 918 | 522 / 506 | 1.6x / 1.8x |
 
 These are the 0.5.0 numbers, measured against 0.4.0 on the same card in four alternating runs: fresh decode was within
-0.03% of 0.4.0, and the rest unchanged. 0.7.0 has not been measured against llama.cpp again; its own gains over 0.6.2 are
-above. The 768K-context column of 0.4.0 was measured separately and is not repeated here; a 768K context costs nothing
+0.03% of 0.4.0, and the rest unchanged. No later version has been measured against llama.cpp again; what 0.7.0 to 0.9.0
+gained is above. The 768K-context column of 0.4.0 was measured separately and is not repeated here; a 768K context costs nothing
 measurable in speed for short prompts (see [[Long conversations]]).
 
 llama.cpp is upstream commit d264076 on the same card with the same model file, built for `sm_60` with CUDA 12.6, with its
@@ -217,7 +217,8 @@ makes more requests at once faster instead (see [[Several cards]]).
 
 ## Long context
 
-With the context really full, measured once each while other jobs were running:
+With the context really full, tokens per second, measured once each with 0.4.0 while other jobs were running. 0.7.0 made writing
+faster and 0.9.0 reading; this was not measured again:
 
 | tokens already in the conversation | reading | writing |
 | --- | ---: | ---: |
@@ -230,7 +231,8 @@ See [[Long conversations]], and [[Memory and the n-gram table]] for the n-gram t
 
 ## Perplexity
 
-512-token chunks, the second half of each chunk scored (llama-perplexity's method, `bench/ppl_compare.sh`):
+512-token chunks, the second half of each chunk scored (llama-perplexity's method, `bench/ppl_compare.sh`), lower is better;
+measured with 0.5.0:
 
 | text | Project Neo | llama.cpp |
 | --- | ---: | ---: |
@@ -271,20 +273,20 @@ slightly lower on both texts. The speed is the same within 1.5%, as it should be
   small change; drafting pays here), `long` (one cold read of ~38.8K tokens, then up to 200 tokens). The 2K and 8K prompt
   rates come from `bench/ctx_speed.py`.
 - **Clean A/B on one card**: a freshly started server for each run, the builds alternating (A B A B), the mean of two
-  runs (`bench/ab.sh`, `bench/abn.sh`, `bench/prompt_ab.sh`). Warm: the n-gram table already in the page cache. The loop
+  to four runs, as each table says (`bench/ab.sh`, `bench/abn.sh`, `bench/prompt_ab.sh`). Warm: the n-gram table already in the page cache. The loop
   guard is off for speed runs.
 - Nothing else was running on the machine during Project Neo's runs. The 2K and 8K prompt rates are means of two cold
   starts; a 2K prompt varies a few percent from start to start.
 - **Several cards**: three P100s (the third on PCIe x8), 64K context, greedy, `bench/cards.py`: N identical conversations
   started together, one per card, streamed. Each one's decode rate comes from the server's timings; the sum is counted
-  over the common decode window with the model's tokenizer. Two clean runs per card count, a fresh server for each.
+  over the common decode window with the model's tokenizer. Two clean runs per card count (prompt reading: three), a fresh server for each.
 - **Machine**: Core i9-7900X, 92 GB DDR4, P100 at PCIe x16. The 2-card engines were measured one at a time on the same
   machine, the day before the 0.5.0 runs.
 
 ## What to expect on your machine
 
-- Decode is about 108 tokens/s on one card for fresh text, about 99 for a long answer; each card adds its own decode rate
-  (about 320 tokens/s summed on three), not speed to a single answer.
+- Writing (decode) is about 108 tokens/s on one card for fresh text, about 99 for a long answer; each card adds its own decode rate
+  (about 325 tokens/s summed on three for fresh text, 297 for long answers), not speed to a single answer.
 - Reading a long prompt is fast (about 1,040 tokens/s), but a very long prompt still takes time: 60K tokens just under a
   minute.
 - With `ngram = drive`, expect a few percent less while the table is cold. See [[Memory and the n-gram table]].

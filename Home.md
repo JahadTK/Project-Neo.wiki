@@ -5,6 +5,8 @@ from scratch for `sm_60` and for this model's GGUF; it does not link ggml or lla
 quantized block layouts). Every weight the GPU multiplies sits in VRAM, and it serves OpenAI and Anthropic API requests with tool
 calls for agents.
 
+**New in 0.10.1:** the [[Web page]] shows every conversation of a card in a tile of its own. The engine is 0.10.0's.
+
 **New in 0.10.0:** a card can serve [[Several conversations]] at once, and a long prompt no longer stops the answers being
 written; OpenAI's Responses API, and with it Codex CLI; Claude Code works ([[Setting up tools]]). Two things to do when you
 update: rename `SOLO_*` settings of your own, and ask for reasoning if you use the Messages API
@@ -64,7 +66,7 @@ and the place to start.
 | --- | --- |
 | [[How it works]] | the engine, the server, and the several-card design |
 | [[Performance]] | measured speeds, and how they were measured |
-| [[Numerics]] | precision, and why the answers match llama.cpp |
+| [[Numerics]] | precision, and how closely the engine matches llama.cpp |
 
 ## Project
 
@@ -85,5 +87,5 @@ and the place to start.
 
 ## Version
 
-This wiki describes **0.10.0**. Each release has its own notes on the
+This wiki describes **0.10.1**. Each release has its own notes on the
 [releases page](https://github.com/JahadTK/Project-Neo/releases); the changelog is in the repository.

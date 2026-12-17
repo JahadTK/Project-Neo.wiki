@@ -51,5 +51,5 @@ The `neo-engine-*.tar.gz` of a GitHub release also contains, linked statically:
 - [libwebp](https://chromium.googlesource.com/webm/libwebp): the WebP decoder.
 - [UkisAI](https://huggingface.co/ukisai): Swift Qwen4-35B-A3B and its GSQ-RCO IQ3_XXS file (Apache 2.0).
 - [Qwen](https://huggingface.co/Qwen): the Qwen4-35B-A3B model.
-- [Megla123/Scream-P100](https://github.com/Megla123/Scream-P100): `bench.py`, used for every speed number here.
+- [Megla123/Scream-P100](https://github.com/Megla123/Scream-P100): `bench.py`, used for the fresh-text, edit and long-prompt speeds (the others are from `bench/`).
 - The r/P100Users community, for the name.

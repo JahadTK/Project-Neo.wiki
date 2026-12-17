@@ -6,7 +6,7 @@
 | --- | --- |
 | `engine/src/` | the engine: GGUF loader, kernels, forward pass, drafting, sampling, C API (`libneo.so`) |
 | `engine/tests/`, `engine/tools/` | kernel tests and microbenchmarks; `neo_cli`; `ref_llama` and `cmp_logits.py` for comparing with llama.cpp |
-| `engine/third_party/ggml/` | ggml's `ggml-common.h` (block layouts and grid tables), MIT |
+| `engine/third_party/` | ggml's `ggml-common.h` (block layouts and grid tables), `stb_image.h`, and libwebp's decoder; see [[Credits and licences]] |
 | `engine/data/` | the MTP draft vocabulary |
 | `neo`, `setup/` | the `./neo` command: setup, start and stop, doctor, update |
 | `server/` | the server: `neo_server.py` (the HTTP side and the request path), `multi_gpu_server.py` (several cards), `pool.py` (routing and handover), `images.py` (image input), `anthropic_api.py`, `responses_api.py`, `lark.py` (grammars of custom tools), `constrain.py`, `logprobs.py` and `metrics.py`, its tests, and `run.sh` and `run_unity.sh` |
@@ -28,7 +28,7 @@
 | the Responses API | `server/tests/test_responses.py`; `server/tests/responses_live.py` with OpenAI's own Python SDK against a running server |
 | several conversations on a card | `server/tests/test_slots.py` and `test_slots_cards.py` against a running server; `test_slots` in `engine/tests/` |
 | the connection, stopping | `server/tests/test_http.py`, `server/tests/test_stop.py` (no card, no model) |
-| logprobs, metrics | `server/tests/test_logprobs.py`, `server/tests/test_metrics.py` |
+| logprobs, metrics, the web page's figures | `server/tests/test_logprobs.py`, `server/tests/test_metrics.py`, `server/tests/test_monitor.py` |
 | images, several cards | `server/tests/test_images.py`, `server/tests/test_pool.py` |
 | the chat template | `python3 server/tests/test_render.py MODEL.gguf` |
 | special tokens | `python3 server/tests/test_special.py http://127.0.0.1:8094 MODEL.gguf` |
@@ -38,7 +38,7 @@
 | the engine | the targets in `engine/tests/`, built by CMake (among them `test_restore`, which compares a conversation taken up by another process byte for byte with one that went on, `test_logprobs` against a CPU reference, `test_sample`, and `path_kl` for perplexity and KL of a forward path) |
 
 On GitHub, every push and pull request runs the tests that need no card (`.github/workflows/tests.yml`): setup, the pool,
-tool calls, images, the Anthropic and the Responses API, the update check, the connection and stopping, the `NEO_*` names (`server/tests/test_env_names.py`:
+tool calls, images, the Anthropic and the Responses API, the update check, the connection and stopping, the web page's figures, the `NEO_*` names (`server/tests/test_env_names.py`:
 a note for each old `SOLO_*` name that is still set, the fingerprint's list of names that are not the engine's complete), constrained output against the model's real tokenizer (its first
 11 MB from Hugging Face, no weights) with a CPU-only build of the constraint code, and the release engine built from the
 pinned toolchain. `.github/ci/run.sh python|constrain|engine|pin` runs the same steps by hand.
@@ -56,7 +56,8 @@ named in `bench/env.sh`), `LLAMA_CPP_BIN` (llama.cpp's `build/bin`, for `bench/l
 - `bench/ppl_compare.sh` compares perplexity with llama.cpp.
 - `bench/needle.py` and `bench/needle_long.py` check that a code hidden deep in a long prompt is found.
 
-The images in `docs/images/` are drawn by the scripts in `bench/charts/` (`python bench/charts/unity_charts.py`); they need
+The charts in `docs/images/` are drawn by the scripts in `bench/charts/`, and each script says at its top which ones it draws
+(`python bench/charts/v090_charts.py`: the cover and the several-card chart); they need
 Pillow and the Windows fonts Georgia and Consolas (set `BENCH_FONTS` if they are not in `C:\Windows\Fonts`).
 
 ## The rules this project keeps

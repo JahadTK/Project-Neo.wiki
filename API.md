@@ -162,8 +162,9 @@ schema: the right names, the required ones, integers where it says integer, valu
 one of several, and the answer can still be text, unless `tool_choice` asks for a call. Tools without `strict` are parsed
 as always. With `response_format` as well, the answer is either the JSON or calls.
 
-A parameter that is itself text is written as it is, not as JSON. It is held to its `enum`, `pattern` or `format`; a
-`maxLength` or another limit on such a parameter is not checked, so check it yourself.
+A parameter that is itself text is written as it is, not as JSON. It is held to its `enum`, `pattern` or `format`, and since
+0.10.0 to its `minLength` and `maxLength`, up to 1,000 characters. Anything else (a longer limit, or a length next to a `pattern` or
+`format`) is not checked; the server's log names it once, and you have to check it yourself.
 
 ### How it behaves
 

@@ -11,7 +11,7 @@ The model's 41 GB n-gram table **never goes to the card**. `ngram` in the settin
 ## What it costs
 
 Measured with a limit on the server's memory, the model files on a SATA SSD (Crucial MX500) and not in memory beforehand,
-tokens per second:
+for 0.3.0. Tokens per second, unless a row says seconds. Later versions read and write faster; the comparison was not repeated:
 
 | | table in memory | from the SSD, limit 8 or 16 GB |
 | --- | ---: | ---: |
@@ -26,7 +26,8 @@ own memory on top, so **8 GB is a sensible minimum** for the computer. Larger co
 second for the same prompt at 16 GB.
 
 With the context set to 768K and the files on an NVMe SSD (12,000 random 4 KB reads per second one at a time, 208,000 at 32
-at a time), the same tests as the speed figures in [[Performance]] (measured before 0.7.0):
+at a time), the same tests as [[Performance]]'s comparison with llama.cpp, in tokens per
+second (measured with 0.4.0):
 
 | | table in memory | from the SSD, limit 8 GB |
 | --- | ---: | ---: |
@@ -67,7 +68,7 @@ stay free at 64K and about 160 MiB at 768K.
   about 9K when it is full. This moves data and changes no arithmetic: logits and texts are bit-identical to a run that
   keeps everything on the card, checked up to 94K tokens, and at 257K between two very different amounts on the card.
 - **The batch** is chosen at startup: 2,048 if it fits, else 1,024, else 512, with a line in the log saying why. Prompts
-  read about 5% slower at 1,024 and about 20% slower at 512; writing speed is about the same.
+  read about 6% slower at 1,024 and about 27% slower at 512 (0.9.0, a 15K-token prompt); writing speed is about the same.
 - **With several slots** ([[Several conversations]]) each slot has a whole context, so the card keeps fewer tokens of each, and the batch may be
   smaller: 2,048 with four slots at 64K, 1,024 with four at 128K.
 - **`--batch N` or `NEO_BATCH=N`** (the `batch` setting) is taken as given. If it does not fit, the server stops with a

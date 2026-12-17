@@ -38,7 +38,7 @@ Drafting, the loop guard, prompt reading, images and the server. On the web page
 | name | default | what |
 | --- | --- | --- |
 | `draft_mtp` | `on` | drafting with the model's own MTP head: `on` or `off`. Only the speed changes |
-| `draft_lookup` | `on` | drafting from the n-gram table: `on` or `off`. Only the speed changes |
+| `draft_lookup` | `on` | drafting by n-gram lookup, from earlier text of the same conversation (not from the 41 GB n-gram table): `on` or `off`. Only the speed changes |
 | `loop_guard` | `nudge` | when the model starts repeating itself: `off`, `report`, `nudge`, `end_reasoning` or `stop`; see [[Loop guard]] |
 | `loop_escalate` | `8192` | with `nudge`: tokens a loop may go on after the nudge before the reasoning is ended; `0`: never |
 | `batch` | `auto` | prompt tokens read per step: `auto`, `2048`, `1024` or `512`. Smaller leaves more VRAM for context, and reads more slowly |
