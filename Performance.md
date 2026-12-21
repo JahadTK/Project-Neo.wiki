@@ -40,15 +40,17 @@ Greedy and seeded answers can differ from 0.10.1's in places: see [[Numerics]]. 
 
 ## Several conversations on one card
 
-`slots`, new in 0.10.0 and off by default; development builds, one card, tokens per second. One to four conversations write at
-the same time (greedy, 64K context, measured while all of them write):
+`slots`, new in 0.10.0 and off by default; one card, tokens per second. One to four conversations write at
+the same time (0.11.0, greedy, 64K context, three rounds, measured while all of them write). The card does about 20, 25 and 30% more
+work with two, three and four; the sums also depend on the texts, see [[Several conversations]]:
 
 | conversations writing | 1 | 2 | 3 | 4 |
 | --- | ---: | ---: | ---: | ---: |
-| all together, short prompts | 129 | 140 | 148 | 148 |
-| all together, at 14K to 18K tokens of context | 108 | 120 | 130 | 131 |
+| all together, short prompts | 135 | 144 | 156 | 155 |
+| all together, at 12K to 16K tokens of context | 121 | 129 | 139 | 135 |
 
-A fresh prompt of 60K tokens is read while another conversation writes at about 18K tokens of context (80K context, two slots):
+A fresh prompt of 60K tokens is read while another conversation writes at about 18K tokens of context (0.10.0's development builds,
+80K context, two slots):
 
 | `balance` | reading | writing |
 | --- | ---: | ---: |

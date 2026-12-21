@@ -25,7 +25,7 @@ answered while a long answer is written or a long prompt is read, and the card w
 
 ## What to expect
 
-All figures on this page are from one P100 with 0.10.0 or its development builds, in tokens per second unless the table says seconds or ms. What each test did is said with its table.
+The figures under "Everyone writes" are from one P100 with 0.11.0, the others on this page from 0.10.0 or its development builds, in tokens per second unless the table says seconds or ms. What each test did is said with its table.
 
 ### Everyone writes
 
@@ -33,19 +33,25 @@ One to four conversations, greedy, 64K context, each past its prompt; measured w
 
 | conversations writing | 1 | 2 | 3 | 4 |
 | --- | ---: | ---: | ---: | ---: |
-| all together, short prompts | 129 | 140 | 148 | 148 |
-| all together, at 14K to 18K tokens of context | 108 | 120 | 130 | 131 |
-| longest pause between two pieces of text, short prompts (milliseconds) | 26 ms | 45 ms | 66 ms | 80 ms |
+| all together, short prompts | 135 | 144 | 156 | 155 |
+| all together, at 12K to 16K tokens of context | 121 | 129 | 139 | 135 |
+| work done, one alone = 1 (short / longer context) | 1 | 1.21 / 1.18 | 1.25 / 1.22 | 1.30 / 1.30 |
+| longest pause between two pieces of text, short prompts (milliseconds) | 35 ms | 55 ms | 82 ms | 95 ms |
 
-![One to four conversations writing at once](https://raw.githubusercontent.com/JahadTK/Project-Neo/v0.10.1/docs/images/wiki/neo-slots-writing.png)
+![One to four conversations writing at once](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/wiki/neo-slots-writing.png)
 
 The conversations share the steps of the model, so the card does more work than for one: about 20% more with two, 25% with
-three and 29% with four. The sums in the table grow by less, since they also depend on what each conversation writes: text
-that drafts well is written faster than other text.
+three and 30% with four. That compares each conversation with its own speed alone, on the same text.
+
+**The sums grow by less, and can even stand still.** They also depend on what is written: of the four texts here two are code, which
+drafts well (133 to 136 tokens/s alone), and two are prose (98 to 100). The first is code, so the second brings the average down
+while the card does more. In `bench/slots.py`, whose sum runs from the first request to the end of the last answer, two conversations
+write 129 tokens/s together and the first of them alone 134. Yet both answers are there after 6.2 seconds, against about 7 (calculated) one after
+the other; four after 10.9 seconds instead of about 14.
 
 **The shares are not equal.** Everyone gets the same number of steps, not the same number of tokens, so a conversation whose
 drafts are accepted more often writes more tokens per second. With two, one had about 70% and the other about 50% of its speed
-alone; with three each had 35 to 45%, with four 28 to 37%.
+alone; with three each had 34 to 45%, with four 28 to 37%.
 
 ### One reads a long prompt while others write
 
