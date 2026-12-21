@@ -27,8 +27,8 @@ disconnects gives up its place, also in the queue and during a long prompt read.
 | `GET`, `DELETE /v1/responses/ID`, `GET /v1/responses/ID/input_items` | a response kept in memory |
 | `POST /v1/messages` | Anthropic's Messages API, streamed or not |
 | `POST /v1/messages/count_tokens` | `{"input_tokens": n}` from Neo's own tokenizer and chat template |
-| `GET /v1/models` | the model list (one entry; also `/v1/models/ID`), with the context's length (`context_length`, `max_model_len`). In Anthropic's shape (`max_input_tokens`) when the request has an `anthropic-version` header |
-| `GET /health` | whether it is loaded, how many requests run and how many wait; `503` while the model loads |
+| `GET /v1/models` | the model list (one entry; also `/v1/models/ID`), with the context's length (`context_length`, `max_model_len`) and what the model can do; see [The model list](#the-model-list). In Anthropic's shape (`max_input_tokens`, `capabilities`) when the request has an `anthropic-version` header |
+| `GET /health` | whether it is loaded, how many requests run and how many wait; `503` while the model loads, and with `"status": "empty"` while no model is loaded |
 | `GET /stats` | cumulative decode steps, drafted, accepted and emitted tokens; the context size, the batch, and the free VRAM now and when the server became ready; parked and stored conversations; one entry per card with the requests it served and the conversations it took over or handed on, and the number of slots |
 | `GET /metrics` | the web page's figures in the Prometheus text format; see [Metrics](#metrics) |
 | `GET /neo/stats`, `/neo/settings`, `/neo/log` | the [[Web page]]'s data |
@@ -56,6 +56,8 @@ but the context.
 
 - **`reasoning_effort`**: `off`, `low`, `high` or `xhigh` (also `none`, `minimal`, `medium`, `max` as aliases), or
   `chat_template_kwargs: {"enable_thinking": false}`. The server default is `xhigh` (`./neo config reasoning low`).
+- **`reasoning`** (since 0.11.0), as with OpenRouter: `{"effort": "low"}`, `{"enabled": false}`, or `{"exclude": true}`, which leaves the
+  reasoning out of the answer although the model still reasons; `include_reasoning: false` does the same. `reasoning_effort` goes first.
 - **`loop_guard`**: see [[Loop guard]].
 - **`return_progress: true`** with `stream`: chunks with `prompt_progress` (`total`, `cache`, `processed`, `time_ms`)
   while the prompt is read, as llama-server has them.
@@ -69,6 +71,21 @@ A stop string is never part of the answer, also not its beginning (before 0.10.0
 token could be).
 
 Not supported: `n` above 1.
+
+## The model list
+
+Since 0.11.0 the entry of `GET /v1/models` has the fields of OpenRouter's model list, which many programs read to set themselves up:
+
+| field | |
+| --- | --- |
+| `context_length`, `max_model_len`, `top_provider` | the context, in tokens |
+| `architecture.input_modalities` | `text`, and `image` when image input is on |
+| `supported_parameters` | the request fields the server honours |
+| `reasoning` | the levels (`none`, `low`, `high`, `xhigh`), the server's default, and that it can be turned off |
+| `capabilities` | `vision`, `tool_calling`, `reasoning` and `structured_outputs`, each true or false |
+
+`medium` and `minimal` are accepted in requests but not listed: they are taken as `high` and `low`. In Anthropic's shape the model has
+`capabilities` as in Anthropic's own list.
 
 ## Tool calls
 
@@ -353,7 +370,7 @@ every path but `/health` and the page itself, it needs the API key when one is s
 
 OpenAI-style requests get errors in the OpenAI format, with a `code` where it helps: `invalid_request`, `invalid_json`,
 `invalid_api_key`, `invalid_image`, `invalid_response_format`, `context_length_exceeded`, `too_large` (a request over
-256 MB, HTTP 413), `model_loading`, `stopping`, `not_found`; the Responses API has more, such as `unsupported_parameter`,
+256 MB, HTTP 413), `model_loading`, `model_not_loaded` (HTTP 503: no card has the model; see [[Everyday use]]), `stopping`, `not_found`; the Responses API has more, such as `unsupported_parameter`,
 `unsupported_tool` and `previous_response_not_found`. The Anthropic endpoint answers in Anthropic's shape (above). A field of the wrong type is a 400
 that names it.
 

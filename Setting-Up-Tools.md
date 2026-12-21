@@ -9,6 +9,8 @@ How to point Claude Code, Codex CLI and the official SDKs at Neo. What Neo suppo
 
 - On another computer, use the server's network address; the server must be open to the network ([[Configuration]]).
 - Without an API key on the server, any text will do as the key. Many clients insist on one.
+- Programs that read the model list find the context, the reasoning levels, tools and image input by themselves
+  ([since 0.11.0](API#the-model-list)).
 - The model name can be anything. `qwen4-35b-a3b` is the name Neo reports (`./neo config alias`).
 
 **Agents need context.** Their instructions and tools stand at the start of every prompt, and files and tool results fill the rest. If

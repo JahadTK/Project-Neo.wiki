@@ -13,11 +13,11 @@ Since 0.6.1 cards are added and taken off **while the server runs**, from the [[
 
 - **"Load the model here"** on a free P100: the model loads there in about 15 seconds while the other cards keep writing at
   full speed (measured with 0.6.1: 92 tokens/s on the card already serving, against 91 alone);
-- **"Take the model off this card"** in a card's pop-up: the card finishes the answer it is writing, then hands its
+- **"Unload the model"** on a loaded card: the card finishes the answer it is writing, then hands its
   conversations to the others, which continue them without reading them again;
 - the **Cards** setting on the Advanced tab does either.
 
-The last card is never taken off. `gpus` in `neo.conf` follows the change. Since 0.6.1 the server always runs as the
+The last card is taken off only on a server started with `load_at_start = off` (0.11.0, [[Everyday use]]). `gpus` in `neo.conf` follows the change. Since 0.6.1 the server always runs as the
 several-card server, also on one card, with the cards numbered as `nvidia-smi` numbers them.
 
 ## What it gives you

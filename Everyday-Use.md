@@ -6,7 +6,9 @@
 | --- | --- |
 | `./neo start` | starts the server in the background and returns when it answers |
 | `./neo stop` | stops it; an answer in progress gets a few seconds to finish, and is then cut off |
-| `./neo restart` | both |
+| `./neo restart` | both; it first checks that the settings can start (`--check`: only that) |
+| `./neo load [CARDS]` | loads the model in a running server, on the cards of the `gpus` setting or the ones given (`0,1`) |
+| `./neo unload` | takes the model off every card; the server goes on with none ([below](#a-server-with-no-model-loaded)) |
 | `./neo status` | is it running, at which address, with which models; one line per card |
 | `./neo test` | a quick test of the running server, with a tool call |
 | `./neo chat` | a small chat in the terminal |
@@ -25,7 +27,7 @@
 ## What `status` tells you
 
 ```
-Project Neo 0.10.2
+Project Neo 0.11.0
   address   http://127.0.0.1:8094/v1
   state     ready, up 2 minutes, 0 working, 0 waiting
   model     Qwen4-35B-A3B, GSQ-RCO (ISTA-DASLab) (variant ista)
@@ -35,7 +37,7 @@ Project Neo 0.10.2
   card 0    Tesla P100-PCIE-16GB, 436 MiB free, 12 requests
   card 1    Tesla P100-PCIE-16GB, 436 MiB free, 9 requests, 1 conversations taken over, 0 handed on
   together  2 cards, one port; 7 conversations known
-  process   12345, version 0.10.2
+  process   12345, version 0.11.0
 ```
 
 With one card the line reads `card` instead of `card N`, and there is no `together` line. The per-card counts are requests
@@ -73,6 +75,25 @@ By default nothing starts by itself. After a restart of the computer, run `./neo
 ```
 
 That installs a systemd **user** service, so it runs when you log in, not before. `./neo service off` removes it.
+
+## A server with no model loaded
+
+Since 0.11.0 the server can start without the model and leave the cards free until you want it, for example with the service:
+
+```bash
+./neo config load_at_start off
+./neo restart
+```
+
+The server then listens on its address and serves the web page, with nothing on the cards. Load the model with `./neo load` or with
+"Load the model here" on the web page, and take it off with `./neo unload` or "Unload the model".
+
+- **Nothing loads by itself**: not a request, not a health check, not a visit to the page.
+- Until it is loaded, every request gets HTTP 503 with "No model is loaded" ([[API]]).
+- `./neo unload` finishes an answer in progress first. With storing on the drive on (`conversations_disk`), conversations of 2,048 tokens
+  or more are stored and continue when the model is loaded again. Without it they are not kept, and are read again when they come back.
+- The card keeps about 300 MB for the server until the server itself stops; the rest is free for other programs.
+- With `load_at_start = on`, the default, the server keeps the model on at least one card; `./neo stop` frees them all.
 
 ## Settings
 

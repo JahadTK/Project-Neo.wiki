@@ -128,7 +128,8 @@ Prompts of 60K tokens sent together, no one writing, 80K context, four slots; se
 | 3 | about 289,000 | 256K |
 | 4 | about 191,000 | 128K |
 
-`./neo config context` also takes other numbers, for example `448K` with two slots. What does not fit is refused when you set it,
+`./neo config context` also takes other numbers, for example `448K` with two slots, and since 0.11.0 the web page offers the most that fits
+(467K, 283K and 187K with 2, 3 and 4 slots) and a size of your own. What does not fit is refused when you set it,
 with what would fit.
 
 - **On the card**, the slots divide what the model leaves free. Each keeps its newest tokens there; older ones are in system memory and

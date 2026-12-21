@@ -38,11 +38,15 @@ With many cards the tiles are narrower and leave out what does not fit; the pop-
 A free P100 that the server does not use yet offers **"Load the model here"**. Since 0.6.1 the model loads there in about
 15 seconds while the other cards keep serving; nothing restarts.
 
-### Take the model off this card
+### Unload the model
 
-A card's pop-up has **"Take the model off this card"**. The card first hands its conversations to the other cards, which
-continue them without reading them again. The last card is never taken off, so the button is there only with two cards
-or more.
+A loaded card has **"Unload the model"** in the same place (since 0.11.0; before, only its pop-up had it, as "Take the model off this
+card"). It asks on the card itself, with **Unload** and **Cancel** in place of the button. An answer being written is finished first.
+Then the card hands its conversations to the other cards, which continue them without reading them again.
+
+The last card can be unloaded only if the server was started with `load_at_start = off`; otherwise the button is there only with two
+cards or more. With no card left, requests get an error until the model is loaded again, and conversations are kept
+only if they are stored on the drive; the question says which. See [[Everyday use]].
 
 The **Cards** setting on the Advanced tab does the same, one card at a time, and `gpus` in `neo.conf` follows. See
 [[Several cards]].
@@ -51,6 +55,8 @@ The **Cards** setting on the Advanced tab does the same, one card at a time, and
 
 The settings of `neo.conf`, each with an explanation. Some apply at once; a setting marked *restart* waits for **"Apply
 and restart"**. Which is which: [[Configuration]].
+
+**Context** offers the usual sizes, the most that fits with 2, 3 and 4 slots, and **custom**, a size of your own in K (since 0.11.0).
 
 Under "Conversations", since 0.10.0:
 
@@ -72,6 +78,8 @@ which tests the new version on your card before it replaces anything). The page 
 looks by itself. Without a network, or when GitHub's limit of 60 questions an hour from your address is used up, it says so.
 
 ### Restarting
+
+Since 0.11.0 the page first checks that the new settings can start. If they cannot, nothing is stopped and the page says why.
 
 If no answer is being written and no conversation is parked, the server restarts at once. Otherwise the page asks first:
 
