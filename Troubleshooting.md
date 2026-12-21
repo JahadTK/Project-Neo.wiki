@@ -16,7 +16,7 @@ It reports the system, the cards, the driver, the models and the engine, and mar
 | message | what it means |
 | --- | --- |
 | *Card N has X MiB free; a 64K context needs about 15500* | another program holds the card. Project Neo never stops programs it did not start. Close it, or choose another card with `./neo config gpus`. |
-| *No model is loaded: load it on the web page or with ./neo load* | an answer to a request: the server runs with `load_at_start = off` and no card has the model. `./neo load`. |
+| *No model is loaded: load it on the web page or with ./neo load* | an answer to a request: the server runs with `load_at_start = off`, or the model was taken off for being idle (`idle_unload`; the message says so), and no card has the model. `./neo load`. |
 | *Not restarted, because the new settings cannot start* | the web page checked the new settings first; the running server was left alone. The message says which setting. |
 | *Port 8094 is already used by ...* | another program took the port. `./neo config port 8095`. |
 | *The engine that belongs to this version is missing* | the code changed without a matching engine. `./neo setup` fetches the right one. |

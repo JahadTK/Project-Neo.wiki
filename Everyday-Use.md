@@ -90,12 +90,24 @@ Since 0.11.0 the server can start without the model and leave the cards free unt
 The server then listens on its address and serves the web page, with nothing on the cards. Load the model with `./neo load` or with
 "Load the model here" on the web page, and take it off with `./neo unload` or "Unload the model".
 
-- **Nothing loads by itself**: not a request, not a health check, not a visit to the page.
+- **Nothing loads by itself**: not a request, not a health check, not a visit to the page. (Since 1.0.0 a request can, if you turn on
+  `load_on_request`; see below.)
 - Until it is loaded, every request gets HTTP 503 with "No model is loaded" ([[API]]).
 - `./neo unload` finishes an answer in progress first. With storing on the drive on (`conversations_disk`), conversations of 2,048 tokens
   or more are stored and continue when the model is loaded again. Without it they are not kept, and are read again when they come back.
 - The card keeps about 300 MB for the server until the server itself stops; the rest is free for other programs.
-- With `load_at_start = on`, the default, the server keeps the model on at least one card; `./neo stop` frees them all.
+- With `load_at_start = on`, the default, the server keeps the model on at least one card; `./neo stop` frees them all. (Since 1.0.0
+  not when `idle_unload` is on.)
+- **Loaded by a request (1.0.0):** with `./neo config load_on_request first` a request loads the model when no card has it, and is answered
+  then (10 to 60 seconds later, more from a hard disk). `first` is the first P100 that no other program uses; a number, or `0,1`, is always that card. All
+  requests that come meanwhile wait for the same load; streams get a sign of life every 10 seconds, so apps do not give up. `/health`, `/v1/models`,
+  counting tokens, `./neo status` and the web page load nothing. If no card is free, or the load fails, the request gets the error with the reason.
+  **`./neo unload` pauses this** until `./neo load` (or Load on the page, or a restart of the server), because you wanted the card. Together with
+  `idle_unload` the model comes and goes as it is needed.
+- **Off the cards when idle (1.0.0):** with `./neo config idle_unload 30` the model is taken off every card after 30 minutes without a request.
+  Only requests for the model count, not `/health`, `/stats`, `/metrics` or the web page. A long answer is always finished first. `./neo status`,
+  the log and the page say that it went for being idle, and so does the error requests get from then on. Conversations are kept as with
+  `./neo unload` (above). On the web page the setting applies at once; with `./neo config`, at the next start.
 
 ## Settings
 

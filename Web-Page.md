@@ -44,7 +44,7 @@ A loaded card has **"Unload the model"** in the same place (since 0.11.0; before
 card"). It asks on the card itself, with **Unload** and **Cancel** in place of the button. An answer being written is finished first.
 Then the card hands its conversations to the other cards, which continue them without reading them again.
 
-The last card can be unloaded only if the server was started with `load_at_start = off`; otherwise the button is there only with two
+The last card can be unloaded only if the server was started with `load_at_start = off` or `idle_unload` is on; otherwise the button is there only with two
 cards or more. With no card left, requests get an error until the model is loaded again, and conversations are kept
 only if they are stored on the drive; the question says which. See [[Everyday use]].
 

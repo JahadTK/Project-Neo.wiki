@@ -17,7 +17,7 @@ Since 0.6.1 cards are added and taken off **while the server runs**, from the [[
   conversations to the others, which continue them without reading them again;
 - the **Cards** setting on the Advanced tab does either.
 
-The last card is taken off only on a server started with `load_at_start = off` (0.11.0, [[Everyday use]]). `gpus` in `neo.conf` follows the change. Since 0.6.1 the server always runs as the
+The last card is taken off only on a server started with `load_at_start = off`, or with `idle_unload` on (0.11.0, 1.0.0, [[Everyday use]]). `gpus` in `neo.conf` follows the change. Since 0.6.1 the server always runs as the
 several-card server, also on one card, with the cards numbered as `nvidia-smi` numbers them.
 
 ## What it gives you
