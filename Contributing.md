@@ -75,5 +75,5 @@ These are not style preferences; they are what keeps the numbers trustworthy.
 
 ## Reporting a problem
 
-Open an issue at <https://github.com/JahadTK/Project-Neo/issues> with the output of `./neo doctor`, the last lines of
-`./neo logs`, and what you ran. See [[Troubleshooting]].
+Open an issue at <https://github.com/JahadTK/Project-Neo/issues> with the file that `./neo report` makes,
+and what you ran. See [[Troubleshooting]].

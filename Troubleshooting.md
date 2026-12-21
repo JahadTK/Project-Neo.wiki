@@ -109,6 +109,7 @@ See [[Memory and the n-gram table]].
 
 Open an issue at <https://github.com/JahadTK/Project-Neo/issues> with:
 
-- the output of `./neo doctor` (it holds no names or paths);
-- the last lines of `./neo logs`;
+- the file `./neo report` makes, `neo-report.txt`: the check above, your settings, the running server and the log of this start and the
+  one before. Names, paths, addresses, keys and conversation text are left out (requests are only counted, and the log keeps only
+  words that Neo's own source contains; what was cut shows as `...`). Nothing is sent: read it, then attach it;
 - what you ran, and what happened instead.

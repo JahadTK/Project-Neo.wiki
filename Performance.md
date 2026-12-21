@@ -1,5 +1,10 @@
 # Performance
 
+**To measure your own computer:** `./neo bench`, with the server running and nothing else to do. It takes about four minutes and
+prints a table to share. Texts and answer lengths are fixed, so results of the same bench version can be compared: writing (greedy, no
+reasoning; code, an explanation and a story), reading 4K, 16K and 48K tokens, and several conversations at once, each compared with
+the *same* task alone. The numbers below come from other, longer tests and are not the same measure.
+
 All numbers are from Tesla P100-PCIE-16GB cards at stock clocks (1328 MHz, 175 W limit), tokens per second, unless stated
 otherwise.
 
