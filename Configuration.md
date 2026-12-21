@@ -20,6 +20,7 @@ The [[Web page]]'s Advanced tab shows the same settings, each with an explanatio
 | `conversations_days` | `0` | (1.0.0) delete conversations not used for so many days, in memory and on the drive; `0`: never. See [[Long conversations]] |
 | `idle_unload` | `0` | (1.0.0) minutes without a request (1 to 10080) after which the model is taken off every card; `0`: never. See [[Everyday use]] |
 | `load_on_request` | `off` | (1.0.0) when no card has the model: `off`, requests get an error; `first`, a request loads it on the first free P100; a card's number (or `0,1`), on that card. See [[Everyday use]] |
+| `after_unload` | `wait` | (1.0.0) with `load_on_request` on, after an unload by hand: `wait`, requests load nothing until `./neo load`; `load`, the next request loads it again |
 | `load_at_start` | `on` | (0.11.0) `on`: the model is loaded when the server starts. `off`: the server starts with nothing on the cards and waits for `./neo load` or the web page; see [[Everyday use]] |
 | `context` | `65536` | context in tokens: 64K, 128K, 256K, 512K, 768K or 1M, or any size in K up to 1M, for example `467K`. What does not fit on the card stays in memory; see [[Long conversations]] |
 | `slots` | `1` | conversations at once on each card: `1` (the others wait their turn) to `4`. Each has the whole context; what does not fit is refused. See [[Several conversations]] |
@@ -60,7 +61,7 @@ Drafting, the loop guard, prompt reading, images and the server. On the web page
 
 On the web page these apply at once: `reasoning`, `api_key`, `alias`, `loop_guard`, `loop_escalate`, `image_fetch`,
 `image_max_mb`, `balance`, `prompt_order` and `responses_mb`, and `gpus` (the Cards setting: a card is added or taken off while the others
-keep serving). `idle_unload`, `load_on_request` and `conversations_days` apply at once. `load_at_start` is saved at once and read at the next start. Every other setting waits for "Apply and restart". Changed with `./neo config` or in the file, every setting waits for
+keep serving). `idle_unload`, `load_on_request`, `after_unload` and `conversations_days` apply at once. `load_at_start` is saved at once and read at the next start. Every other setting waits for "Apply and restart". Changed with `./neo config` or in the file, every setting waits for
 `./neo restart`. See [[Web page]] for what the page
 asks before it restarts.
 

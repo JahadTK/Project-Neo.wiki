@@ -103,7 +103,8 @@ The server then listens on its address and serves the web page, with nothing on 
   then (10 to 60 seconds later, more from a hard disk). `first` is the first P100 that no other program uses; a number, or `0,1`, is always that card. All
   requests that come meanwhile wait for the same load; streams get a sign of life every 10 seconds, so apps do not give up. `/health`, `/v1/models`,
   counting tokens, `./neo status` and the web page load nothing. If no card is free, or the load fails, the request gets the error with the reason.
-  **`./neo unload` pauses this** until `./neo load` (or Load on the page, or a restart of the server), because you wanted the card. Together with
+  **`./neo unload` pauses this** until `./neo load` (or Load on the page, or a restart of the server), because you wanted the card. With
+  `./neo config after_unload load` (After unloading by hand, on the page) the next request loads it again instead, as after `idle_unload`. Together with
   `idle_unload` the model comes and goes as it is needed.
 - **Off the cards when idle (1.0.0):** with `./neo config idle_unload 30` the model is taken off every card after 30 minutes without a request.
   Only requests for the model count, not `/health`, `/stats`, `/metrics` or the web page. A long answer is always finished first. `./neo status`,
