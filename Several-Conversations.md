@@ -137,10 +137,10 @@ conversation:
 | 3 | 283K | 549K | 1,017K |
 | 4 | 187K | 361K | 669K |
 
-- **`auto`, the default**, takes the highest precision at which the context and the slots fit on the cards. What fitted before 1.0.0 still
-  gets 32 bits and gives the same answers to the last bit. If another program holds some of a card, a lower precision may be taken.
+- **`auto`, the default**, takes 16 bits, or 8 where 16 do not fit on the cards (also when another program holds some of one). 16 bits recall as
+  well as 32 and leave more of the card for reading: with three conversations of 256K, prompts are read at 1,060 instead of 750 tokens a second.
   The choice is made once at the start, for all cards. `./neo status`, the log and the web page show it.
-- `./neo config index_bits 32` (or 16, 8) fixes it. A context that does not fit is then refused when you set it, with what would fit.
+- `./neo config index_bits 32` (or 16, 8) fixes it. 32 gives the same answers as 0.11.0 to the last bit. A context that does not fit is then refused when you set it, with what would fit.
 - **When the precision changes, conversations stored on the drive are read again**, not continued.
 - **What fewer bits do.** Only the index is rounded, never the text or the K/V rows the model reads. How it did in our tests is in [[Numerics]].
 

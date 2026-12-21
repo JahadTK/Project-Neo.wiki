@@ -20,7 +20,7 @@ The [[Web page]]'s Advanced tab shows the same settings, each with an explanatio
 | `load_at_start` | `on` | (0.11.0) `on`: the model is loaded when the server starts. `off`: the server starts with nothing on the cards and waits for `./neo load` or the web page; see [[Everyday use]] |
 | `context` | `65536` | context in tokens: 64K, 128K, 256K, 512K, 768K or 1M, or any size in K up to 1M, for example `467K`. What does not fit on the card stays in memory; see [[Long conversations]] |
 | `slots` | `1` | conversations at once on each card: `1` (the others wait their turn) to `4`. Each has the whole context; what does not fit is refused. See [[Several conversations]] |
-| `index_bits` | `auto` | (1.0.0) how precisely the index of each conversation is kept on the card: `32`, `16` or `8` bits a number, or `auto`, the highest at which the context and the slots fit. It raises or lowers the longest context; see [[Several conversations]] |
+| `index_bits` | `auto` | (1.0.0) how precisely the index of each conversation is kept on the card: `32`, `16` or `8` bits a number, or `auto`: 16, or 8 where 16 do not fit. It raises or lowers the longest context; see [[Several conversations]] |
 | `balance` | `balanced` | with several slots, when one reads a prompt while others write, who goes first: `writing`, `balanced` or `reading` |
 | `prompt_order` | `shortest` | with several slots, when several prompts wait to be read: `shortest` (the least left first), `turns` (a part of each in turn) or `order` (one after the other) |
 | `conversations_ram` | `auto` | memory for conversations that are set aside, in GB: `auto`, `0` (off) or a number |

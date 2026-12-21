@@ -33,7 +33,7 @@ been verified.
 With long contexts each token picks 512 blocks of 4 tokens to attend to, by scoring an index key of every block (128 numbers a block and
 layer). `index_bits` keeps those keys as fp32 (as before), fp16, or signed bytes with one fp32 scale a key. The queries, the sums and
 everything the model reads through the picks are unchanged. **32 bits give the same bits as 0.11.0** (the load-time probe over logits, state, K/V rows and keys,
-and the same texts). 16 and 8 bits are lossy; what that did:
+and the same texts). 16 bits (the default, `auto`) and 8 are lossy; what that did:
 
 | | 32 bits | 16 bits | 8 bits |
 | --- | ---: | ---: | ---: |
@@ -44,7 +44,8 @@ and the same texts). 16 and 8 bits are lossy; what that did:
 
 The 40 facts are lockers of people with nearly the same names, made to be confused; the wrong answers are mostly the same at every precision. With 8 bits, two
 conversations of 956K tokens each, both full on one card, held six codes each at 2 to 97% of their depth: all 12 were found.
-Speed is the same at every precision (up to 99K tokens, one conversation).
+Speed is the same at every precision (up to 99K tokens, one conversation), except where 32 bits leave room only for small prompt steps:
+three conversations of 256K read 750 tokens a second with 32 bits and 1,060 with 16.
 
 ## 0.10.0: several conversations, the same bits
 

@@ -90,8 +90,8 @@ nothing stored is continued). Any
 change of the engine that alters a stored bit changes that hash, so the conversations an earlier version stored are read
 again, and a version that leaves every bit alone keeps them.
 
-- **1.0.0** changes no arithmetic with 32 bits for the index, which `auto` takes wherever they fit, so **conversations stored by 0.11.0 are
-  continued**. With 16 or 8 bits, or after a change between them, they are read again ([[Several conversations]]).
+- **1.0.0** keeps the context index with 16 bits by default, so **conversations stored by 0.11.0 are read again once**. With
+  `./neo config index_bits 32` no arithmetic changes and they are continued. After any change of the precision they are read again ([[Several conversations]]).
 - **0.10.0** changes no arithmetic, so **conversations stored by 0.9.0 are continued**, with one slot or several. (Very large
   contexts with several slots read prompts in smaller parts, and a different part size means reading them again.) It fixes a fault in every
   earlier version: if the model ended a raw completion (`/v1/completions`) by itself, another conversation came in
