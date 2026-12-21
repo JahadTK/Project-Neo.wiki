@@ -28,6 +28,24 @@ been verified.
   The weights decode exactly to fp16 integers. Block scales, Q4_K/Q5_K mins (with fp32 activation sums), the sums across
   lanes and the row sums stay fp32.
 
+## 1.0.0: the context index in 32, 16 or 8 bits
+
+With long contexts each token picks 512 blocks of 4 tokens to attend to, by scoring an index key of every block (128 numbers a block and
+layer). `index_bits` keeps those keys as fp32 (as before), fp16, or signed bytes with one fp32 scale a key. The queries, the sums and
+everything the model reads through the picks are unchanged. **32 bits give the same bits as 0.11.0** (the load-time probe over logits, state, K/V rows and keys,
+and the same texts). 16 and 8 bits are lossy; what that did:
+
+| | 32 bits | 16 bits | 8 bits |
+| --- | ---: | ---: | ---: |
+| blocks picked that 32 bits pick too (32K context) | 100% | 99.97% | 99.4% |
+| the 64 best blocks kept | 100% | 100% | 100% |
+| perplexity, code / documentation (32K context) | 1.4221 / 2.2971 | 1.4225 / 2.2990 | 1.4211 / 2.2990 |
+| 40 look-alike facts in 248K tokens, asked one by one | 26 | 25 | 27 |
+
+The 40 facts are lockers of people with nearly the same names, made to be confused; the wrong answers are mostly the same at every precision. With 8 bits, two
+conversations of 956K tokens each, both full on one card, held six codes each at 2 to 97% of their depth: all 12 were found.
+Speed is the same at every precision (up to 99K tokens, one conversation).
+
 ## 0.10.0: several conversations, the same bits
 
 With several slots on a card ([[Several conversations]]) conversations share steps, and **no result changes by a single bit**. A

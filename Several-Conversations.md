@@ -125,26 +125,36 @@ Prompts of 60K tokens sent together, no one writing, 80K context, four slots; se
 
 ## Context and memory
 
-**Each slot has the whole context**, not a part of it. A card's memory therefore limits how long it can be:
+**Each slot has the whole context**, not a part of it. A card's memory therefore limits how long it can be. What takes the memory is
+an index: with a long context the model searches all of the conversation at every token, so an index of the whole of it has to stay
+on the card. Since 1.0.0 the setting `index_bits` says how precisely it is kept, and that raises or lowers the longest context of each
+conversation:
 
-| `slots` | longest context of each conversation | of the sizes setup and the web page offer |
-| ---: | ---: | ---: |
-| 1 | 1,048,576 tokens | 1M |
-| 2 | about 478,000 | 256K |
-| 3 | about 289,000 | 256K |
-| 4 | about 191,000 | 128K |
+| Conversations at once | 32 bits | 16 bits | 8 bits |
+| ---: | ---: | ---: | ---: |
+| 1 | 1M | 1M | 1M |
+| 2 | 467K | 925K | 1M |
+| 3 | 283K | 549K | 1,017K |
+| 4 | 187K | 361K | 669K |
 
-`./neo config context` also takes other numbers, for example `448K` with two slots, and since 0.11.0 the web page offers the most that fits
-(467K, 283K and 187K with 2, 3 and 4 slots) and a size of your own. What does not fit is refused when you set it,
-with what would fit.
+- **`auto`, the default**, takes the highest precision at which the context and the slots fit on the cards. What fitted before 1.0.0 still
+  gets 32 bits and gives the same answers to the last bit. If another program holds some of a card, a lower precision may be taken.
+  The choice is made once at the start, for all cards. `./neo status`, the log and the web page show it.
+- `./neo config index_bits 32` (or 16, 8) fixes it. A context that does not fit is then refused when you set it, with what would fit.
+- **When the precision changes, conversations stored on the drive are read again**, not continued.
+- **What fewer bits do.** Only the index is rounded, never the text or the K/V rows the model reads. How it did in our tests is in [[Numerics]].
+
+The web page greys out the contexts that do not fit with the memory that is free now, and says why.
 
 - **On the card**, the slots divide what the model leaves free. Each keeps its newest tokens there; older ones are in system memory and
   are read from it as needed, as with any long context ([[Long conversations]]).
 - **Large combinations read prompts in smaller parts.** Four slots at 64K still read 2,048 tokens at a time, four at 128K read 1,024,
   which is a few percent slower ([[Performance]]). `./neo status` shows the number. Conversations stored on the drive with another number
   are read again, not continued.
-- **System memory**: about 1.2 GB for every 100K tokens of each conversation, running or set aside. Conversations that are set
-  aside belong to the card, not to a slot: any slot goes on with them.
+- **System memory**: about 1.3 GB for every 100K tokens of each conversation (1.2 GB with 8 bits), running or set aside, **for all cards
+  together**: three cards with two full conversations of 1M each take 78 GB. `./neo config`, `./neo start` and the web page warn when that
+  is more than is free, or when the 42 GB n-gram table would no longer fit beside them; then it is partly read from the drive, which writes more
+  slowly. Conversations that are set aside belong to the card, not to a slot: any slot goes on with them.
 
 ## With several cards
 
