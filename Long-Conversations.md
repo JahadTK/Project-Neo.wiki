@@ -64,6 +64,13 @@ same long document) continues from the last state snapshot before the point wher
 ./neo config conversations_disk 50
 ```
 
+**Deleting them (1.0.0).** `./neo forget`, or "Delete conversations…" on the web page (Advanced, Conversations), deletes every conversation that no request is
+using: in memory, on the cards and on the drive, also those of another model file or setting, and the responses kept for
+`previous_response_id`. It says how many there are and asks first. The server may run, with or without a model, or be stopped. `./neo config
+conversations_days 30` deletes by itself what was not used for 30 days; it looks a minute after the start and then every hour. Only files with
+exactly Neo's own names are deleted, never anything else in a folder you chose, and links are never followed. Your apps keep their own chats: one that
+goes on later is read again from its start.
+
 `GET /stats` shows what is set aside. A continued conversation goes on from exactly the same state as if it had never
 been set aside (after a restart or a move to another card: since 0.9.0, see [below](#stored-conversations-and-new-versions)).
 With drafting on, a long answer can still differ by a word after a restart, because draft lengths follow costs

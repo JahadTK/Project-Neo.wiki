@@ -12,6 +12,7 @@
 | `./neo status` | is it running, at which address, with which models; one line per card |
 | `./neo test` | a quick test of the running server, with a tool call |
 | `./neo bench` | a speed test of about four minutes that is the same for everybody, with a table to share |
+| `./neo forget` | deletes the stored conversations after asking; those in use stay (see [[Long conversations]]) |
 | `./neo report` | one text file for a bug report, without anything personal (see [[Troubleshooting]]) |
 | `./neo chat` | a small chat in the terminal |
 | `./neo logs` | the server's log (`-f` follows it, `-n N` shows N lines) |

@@ -17,6 +17,7 @@ The [[Web page]]'s Advanced tab shows the same settings, each with an explanatio
 | `images` | `off` | image input: `on` (PNG, JPEG and WebP in chat messages; the 0.9 GB image projector, about 2 GB of memory) or `off`. Text answers are the same either way; see [[Images]] |
 | `projector_file` | *(empty)* | the image projector's file, if it is not next to the model |
 | `gpus` | `0` | which cards, by the numbers `nvidia-smi` shows: one (`0`) or as many as the computer has (`0,1,2,...`). They share one port and one model; see [[Several cards]] |
+| `conversations_days` | `0` | (1.0.0) delete conversations not used for so many days, in memory and on the drive; `0`: never. See [[Long conversations]] |
 | `idle_unload` | `0` | (1.0.0) minutes without a request (1 to 10080) after which the model is taken off every card; `0`: never. See [[Everyday use]] |
 | `load_on_request` | `off` | (1.0.0) when no card has the model: `off`, requests get an error; `first`, a request loads it on the first free P100; a card's number (or `0,1`), on that card. See [[Everyday use]] |
 | `load_at_start` | `on` | (0.11.0) `on`: the model is loaded when the server starts. `off`: the server starts with nothing on the cards and waits for `./neo load` or the web page; see [[Everyday use]] |
@@ -59,7 +60,7 @@ Drafting, the loop guard, prompt reading, images and the server. On the web page
 
 On the web page these apply at once: `reasoning`, `api_key`, `alias`, `loop_guard`, `loop_escalate`, `image_fetch`,
 `image_max_mb`, `balance`, `prompt_order` and `responses_mb`, and `gpus` (the Cards setting: a card is added or taken off while the others
-keep serving). `idle_unload` and `load_on_request` apply at once. `load_at_start` is saved at once and read at the next start. Every other setting waits for "Apply and restart". Changed with `./neo config` or in the file, every setting waits for
+keep serving). `idle_unload`, `load_on_request` and `conversations_days` apply at once. `load_at_start` is saved at once and read at the next start. Every other setting waits for "Apply and restart". Changed with `./neo config` or in the file, every setting waits for
 `./neo restart`. See [[Web page]] for what the page
 asks before it restarts.
 
