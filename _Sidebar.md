@@ -17,6 +17,7 @@
 - [[Images]]
 - [[Several conversations]]
 - [[Several cards]]
+- [[12 GB cards]]
 - [[Long conversations]]
 - [[Memory and the n-gram table]]
 - [[Loop guard]]

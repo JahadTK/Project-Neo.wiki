@@ -58,6 +58,12 @@ but the context.
   `chat_template_kwargs: {"enable_thinking": false}`. The server default is `xhigh` (`./neo config reasoning low`).
 - **`reasoning`** (since 0.11.0), as with OpenRouter: `{"effort": "low"}`, `{"enabled": false}`, or `{"exclude": true}`, which leaves the
   reasoning out of the answer although the model still reasons; `include_reasoning: false` does the same. `reasoning_effort` goes first.
+- **`presence_penalty`, `frequency_penalty`** (since 1.0.0, -2 to 2): each token already in the answer loses `presence_penalty` once and
+  `frequency_penalty` for every time it is there. **`repetition_penalty`** (0.01 to 10, 1 is off; also `repeat_penalty`) divides the score of
+  every token of the prompt or the answer. The reasoning counts as part of the answer. Control tokens, such as the end of the reasoning or of a
+  tool call, get no penalty. A request without them runs exactly as without the feature; with them drafts are accepted less often.
+- **`logit_bias`** (since 1.0.0): `{"token id": -100 to 100}`, at most 1,024 of them, added to the tokens' scores: -100 keeps a token out, 100
+  makes it the only one. The ids are this model's own, not OpenAI's.
 - **`loop_guard`**: see [[Loop guard]].
 - **`return_progress: true`** with `stream`: chunks with `prompt_progress` (`total`, `cache`, `processed`, `time_ms`)
   while the prompt is read, as llama-server has them.
@@ -70,7 +76,12 @@ off). `usage.prompt_tokens_details.cached_tokens` says how much of the prompt di
 A stop string is never part of the answer, also not its beginning (before 0.10.0 the first part of one that is longer than a
 token could be).
 
-Not supported: `n` above 1.
+**Not supported, and refused** with the field's name (HTTP 400, `unsupported_parameter`) unless it has its neutral value: `n` above 1, `best_of`,
+`echo`, `suffix`, `min_tokens`, `stop_token_ids`, `typical_p`, `tfs_z`, `top_a`, `mirostat`, `xtc_probability`, `dry_multiplier`,
+`repeat_last_n` with a repetition penalty (it counts the whole conversation), `functions` and `function_call` (use `tools` and `tool_choice`),
+`guided_json` and its relatives (use `response_format`), `audio`, `web_search_options`. **Accepted and ignored,** since they do not change the answer:
+`user`, `metadata`, `store`, `service_tier`, `prediction`, `verbosity`, cache fields, and any field Neo does not know. Until 0.11.0 all of
+them were ignored.
 
 ## The model list
 
@@ -224,7 +235,7 @@ Codex's settings: [[Setting up tools]].
 | `include` | `reasoning.encrypted_content`, `message.output_text.logprobs` (with `top_logprobs`) |
 | `truncation` | `disabled` (the default): a prompt that does not fit is refused with `context_length_exceeded`. `auto`: the oldest turns are left out |
 | `store`, `previous_response_id` | see [Stored responses](#stored-responses) |
-| `top_k`, `min_p`, `seed`, `stop`, `loop_guard` | Neo's own, as in chat completions (`extra_body` in the Python SDK) |
+| `top_k`, `min_p`, `seed`, `stop`, `loop_guard`, `presence_penalty`, `frequency_penalty`, `repetition_penalty`, `logit_bias` | Neo's own, as in chat completions (`extra_body` in the Python SDK) |
 
 **Read and ignored,** since they change nothing here: `user`, `safety_identifier`, `prompt_cache_key` and the other cache fields (reuse
 is automatic), `service_tier` (the response says `default`), `max_tool_calls`, `text.verbosity`, `stream_options`,
@@ -370,7 +381,7 @@ every path but `/health` and the page itself, it needs the API key when one is s
 
 OpenAI-style requests get errors in the OpenAI format, with a `code` where it helps: `invalid_request`, `invalid_json`,
 `invalid_api_key`, `invalid_image`, `invalid_response_format`, `context_length_exceeded`, `too_large` (a request over
-256 MB, HTTP 413), `model_loading`, `model_not_loaded` (HTTP 503: no card has the model; see [[Everyday use]]), `stopping`, `not_found`; the Responses API has more, such as `unsupported_parameter`,
+256 MB, HTTP 413), `model_loading`, `model_not_loaded` (HTTP 503: no card has the model; see [[Everyday use]]), `stopping`, `not_found`; `unsupported_parameter`; the Responses API has more, such as
 `unsupported_tool` and `previous_response_not_found`. The Anthropic endpoint answers in Anthropic's shape (above). A field of the wrong type is a 400
 that names it.
 

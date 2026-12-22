@@ -47,10 +47,28 @@ Next to the n-gram table: about **1 GB** (1.5 GB with the table on the drive), p
 conversation**: the running ones and those set aside. So a full 768K conversation takes about 10 GB, or about 52 GB together
 with the table in memory.
 
+## The small table
+
+Since 1.0.0. `./neo config ngram_table small` uses the n-gram table rounded to 8 bits (Q8_0, 21.8 GB, from the same repository as the
+full one, `ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf`). Each row is the same 128 numbers with one scale per 32: they are 0.5% off
+on average (0.8% in the worst row of 200,000 sampled; the rows point the same way to 0.99997). What that did in our tests:
+
+| | full table (41 GB) | small table (21.8 GB) |
+| --- | ---: | ---: |
+| perplexity, code, 512 tokens / 32K | 2.2014 / 1.4221 | 2.2017 / 1.4221 |
+| perplexity, documentation, 512 / 32K | 3.3893 / 2.2971 | 3.3857 / 2.2989 |
+| 40 look-alike facts in 248K tokens | 25 (16-bit index) | 28 |
+| six codes hidden at depths of 250K tokens | 6 of 6 (8-bit index, 927K) | 6 of 6 |
+| known answers (30) | 30 | 30 |
+
+It matters where the full table does not fit in memory: about 49 GB free keeps the full one there, about 29 GB the small one.
+Read from the drive, a token needs the same number of reads with either. Setup asks on computers that hold only the small one;
+the full table stays the default. Conversations stored on the drive with the other table are read again.
+
 ## Several cards
 
-The table is **shared by every card and counted once**. Each card still needs its own 16 GB of VRAM for its copy of the
-model. See [[Several cards]].
+The table is **shared by every card and counted once**. Each card still needs its own VRAM for its copy of the
+model ([[12 GB cards]] share the part that does not fit on them). See [[Several cards]].
 
 ## The token embedding
 

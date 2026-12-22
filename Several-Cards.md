@@ -138,7 +138,7 @@ If you worked around it with an `X-Conversation-Id` header, you can leave it out
 
 ## Things to know
 
-- **Memory**: the n-gram table is counted once, but each card needs its own 16 GB of VRAM. Host memory for conversations
+- **Memory**: the n-gram table is counted once, but each card needs its own VRAM. 12 GB and 16 GB cards can serve one port together ([[12 GB cards]]). Host memory for conversations
   is one budget for all cards (`conversations_ram`).
 - **A card that fails to load stops the start**, and the message names the card. A half-working pool would silently halve
   the throughput.

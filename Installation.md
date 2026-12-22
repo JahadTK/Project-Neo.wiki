@@ -8,10 +8,10 @@ helper needs `sudo` (`sudo ./neo hardware enable`), and only if you want it.
 
 | | |
 | --- | --- |
-| card | one or more **Tesla P100 16 GB**, each with nothing else on it: Project Neo uses nearly all of a card's memory. Other cards do not work, and neither does the 12 GB P100. |
+| card | one or more **Tesla P100**, 16 GB or, since 1.0.0, 12 GB ([[12 GB cards]]), each with nothing else on it: Project Neo uses nearly all of a card's memory. Other cards do not work. |
 | system | 64-bit Linux with glibc (Ubuntu, Debian, Fedora, Rocky and others) and **Python 3.9 or newer**. Windows, WSL, macOS and Alpine are not supported. Setup was tested in clean images of Ubuntu 22.04 and 24.04, Debian 12, Fedora 45 and Rocky Linux 9. |
 | driver | **NVIDIA driver 525 to 580**, with the proprietary kernel module. 580 is the last branch that supports the P100; newer ones do not, and neither do the packages ending in `-open`. |
-| memory | **8 GB at least**, the same for one card or three: the 41 GB n-gram table is shared by every card and counted once. With about 46 GB free (a 64 GB computer) it is kept in memory, which is fastest; with less, it is read from an SSD, which is nearly as fast. See [[Memory and the n-gram table]]. |
+| memory | **8 GB at least**, the same for one card or three: the 41 GB n-gram table is shared by every card and counted once. With about 46 GB free (a 64 GB computer) it is kept in memory, which is fastest; with less, it is read from an SSD, which is nearly as fast, or the [small table](Memory-and-the-n-gram-table#the-small-table) (about 29 GB free) is kept in memory. A 12 GB card needs 12.6 GB more. See [[Memory and the n-gram table]]. |
 | drive | an **SSD**, with about 58 GB free. A hard disk is not suitable, unless the n-gram table fits into memory. |
 | processor | any 64-bit Intel or AMD processor. Images need AVX2 to be practical: about 5 seconds for a photo, against a minute and a half or more without it. |
 
@@ -29,7 +29,7 @@ cd Project-Neo
 Setup asks a few questions and does the rest:
 
 1. **which cards** to use (one, or several that share one port);
-2. **which model file** (see [Two model files](#two-model-files) below; ISTA's is the default);
+2. **which model file** (see [The model files](#the-model-files) below; ISTA's is the default);
 3. **where the models are**, or where they should go;
 4. **the context size** (64K by default, up to 1M);
 5. **the port** (8094 by default);
@@ -41,21 +41,28 @@ Then it downloads the ready-made engine (37.5 MB), the server's Python packages 
 it you do not have yet, plus the image projector if you turned images on), checks everything, starts the server and tests it. **No compiler and no CUDA toolkit are
 needed.** If it is interrupted, run it again and it continues.
 
-## Two model files
+## The model files
 
-Since 0.5.1 setup offers two builds of Qwen4-35B-A3B. Both are IQ3_XXS GGUFs quantized with GSQ-RCO, both run on the same
+Setup offers two builds of Qwen4-35B-A3B, and a third, smaller one is there for `./neo config`. The first two are IQ3_XXS GGUFs quantized with GSQ-RCO, both run on the same
 engine at the same speed, and both use the same 41 GB n-gram table, byte for byte; only the 15.5 GB of weights differ.
 
 | choice | file | what it is |
 | --- | --- | --- |
 | `ista` (default) | [ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF) | the original model, quantized by ISTA-DASLab |
 | `swift` | [ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF) | UkisAI's fine-tune of it, trained to think for fewer tokens, quantized with ISTA's allocations |
+| `iq2s` (since 1.0.0) | ISTA's repository | the original in fewer bits (13.4 GB): smaller on the card and less accurate, see below |
 
-Both are Apache 2.0. `--variant ista|swift` chooses without asking. To switch later, `./neo config variant swift` (or
+All are Apache 2.0. `--variant ista|swift|iq2s` chooses without asking. To switch later, `./neo config variant swift` (or
 `ista`): the other file is used if it is already there, otherwise setup asks and downloads only its 15.5 GB into the
 model's folder; the table stays where it is. `./neo status` and `./neo doctor` say which one is configured. A
 conversation stored by one file is never continued by the other; after a switch it is read again. How the two compare
 on this engine: [[Performance]].
+
+**IQ2_S.** `./neo config variant iq2s` runs `Qwen4-35B-A3B-GSQ-RCO-IQ2_S` (13.4 GB, ISTA-DASLab, the same repository and n-gram table).
+It takes 12.4 GB of the card instead of 14.5, so longer contexts fit (two conversations of 1M even with a 32-bit index, four of 1M
+with 16 bits). It is less accurate: perplexity 1.2% (code) and 1.4% (documentation) higher at 32K, 3% higher on documentation at 512.
+Six of its matrices are IQ1_S, which Neo loads as IQ1_M, value for value (checked against ggml's own code on all of them).
+We suggest it only where a context does not fit otherwise.
 
 ## First run
 
@@ -93,7 +100,7 @@ Every question has an option, so setup can run unattended:
 | --- | --- |
 | `--gpu N` | which card, by the number `nvidia-smi` shows |
 | `--multi-gpu N,N,...` | several cards on one port |
-| `--variant ista\|swift` | which model file (default `ista`) |
+| `--variant ista\|swift\|iq2s` | which model file (default `ista`) |
 | `--models DIR` | where the models are, or where to download them |
 | `--ngram DIR` | keep the 41 GB n-gram table in another folder or on another drive |
 | `--ngram-in auto\|ram\|drive` | keep the table in memory, or read it from the drive |

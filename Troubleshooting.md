@@ -22,7 +22,9 @@ It reports the system, the cards, the driver, the models and the engine, and mar
 | *The engine that belongs to this version is missing* | the code changed without a matching engine. `./neo setup` fetches the right one. |
 | *The Python packages for this version are missing* | same: `./neo setup`. |
 | *Missing or incomplete: the model* | a model file is absent or truncated. Connect the drive, or `./neo setup`. |
-| *Card N is not there* / *is a ..., not a 16 GB Tesla P100* | the `gpus` setting names a card that is not a usable P100. |
+| *Card N is not there* / *is a ..., not a Tesla P100* | the `gpus` setting names a card that is not a usable P100. |
+| *this model file uses the tensor type ...* | Neo does not read that type; the message names it and the tensor. `./neo config variant` lists the files Neo runs. |
+| *A 12 GB card holds only a part of the model's experts ...* | the rest stay in 12.6 GB of system memory, and that much is not free. See [[12 GB cards]]. |
 | *cannot listen on ...: Address already in use* | the port is taken; see above. |
 | *N conversations at once on a card do not fit with a context of ...K each* | each slot has the whole context. Choose fewer slots or a shorter context; the message says what fits. See [[Several conversations]]. |
 

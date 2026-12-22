@@ -23,6 +23,7 @@
 | --- | --- |
 | the HTTP side | `python3 server/tests/test_api.py http://127.0.0.1:8094` against a running server |
 | tool calls | `python3 server/tests/test_tool_calls.py` (no server needed) |
+| penalties, `logit_bias`, refused settings | `python3 server/tests/test_adjust.py http://127.0.0.1:8094` against a running server |
 | constrained output | `python3 server/tests/test_constrain.py` (offline, the real tokenizer), `server/tests/test_constrain_live.py` (a running server) |
 | the Anthropic API | `server/tests/test_anthropic.py`; `server/tests/anthropic_live.py` with Anthropic's own Python SDK against a running server |
 | the Responses API | `server/tests/test_responses.py`; `server/tests/responses_live.py` with OpenAI's own Python SDK against a running server |
@@ -36,6 +37,11 @@
 | the update check | `python3 server/tests/test_updates.py` (a stand-in for GitHub's API) |
 | the Hardware tab | `sudo python3 server/tests/hardware_live.py` on a machine without other fan or clock tools; `--dry` changes nothing |
 | the engine | the targets in `engine/tests/`, built by CMake (among them `test_restore`, which compares a conversation taken up by another process byte for byte with one that went on, `test_logprobs` against a CPU reference, `test_sample`, and `path_kl` for perplexity and KL of a forward path) |
+
+**A card with less memory.** `NEO_TEST_VRAM=MiB` makes the engine and setup behave as if every card had only that much memory, in every size
+decision; a list gives one number a card (`0,12190`: the second card only). 12190 stands for the 12 GB P100. It does not make the card slower.
+`NEO_EXPERT_SLOTS=N` streams experts with N of 256 on the card, also where all fit; `NEO_EXPERT_GBS=6.2` holds expert transfers to
+that speed (6.2: a PCIe 3.0 x8 link).
 
 On GitHub, every push and pull request runs the tests that need no card (`.github/workflows/tests.yml`): setup, the pool,
 tool calls, images, the Anthropic and the Responses API, the update check, the connection and stopping, the web page's figures, the `NEO_*` names (`server/tests/test_env_names.py`:
