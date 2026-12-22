@@ -5,6 +5,9 @@ from scratch for `sm_60` and for this model's GGUF; it does not link ggml or lla
 quantized block layouts). Every weight the GPU multiplies sits in VRAM, and it serves OpenAI and Anthropic API requests with tool
 calls for agents.
 
+**New in 0.11.1:** images are encoded on the card, about 0.6 seconds for a photo instead of 6 to 7, and without AVX2 instead of
+minutes. It takes no VRAM from the text model ([[Images]]). Conversations stored by 0.11.0 are continued.
+
 **New in 0.11.0:** the server can start with no model and leave the cards free (`load_at_start`), the [[Web page]] has an Unload
 button on every loaded card, and the model list tells programs what the model can do. The engine is 0.10.2's.
 
@@ -30,7 +33,7 @@ three cards ([[Performance]]), Anthropic's Messages API, constrained output (JSO
 tools), log-probabilities, and a Prometheus `GET /metrics` ([[API]]). Conversations stored on the drive by 0.6.2 are read
 again, not continued ([[Long conversations]]).
 
-**New in 0.6.0: images and a web page.** The model reads PNG, JPEG and (since 0.6.1) WebP images in chat messages; the encoder runs on the CPU
+**New in 0.6.0: images and a web page.** The model reads PNG, JPEG and (since 0.6.1) WebP images in chat messages; the encoder runs on the card since 0.11.1
 and an image is read once per conversation ([[Images]]). The server also serves a page at its own address: live speed,
 cards, memory, drives and power, the recent requests and a timeline, the settings, and (if you turn it on) power limits,
 clocks and fan curves ([[Web page]]).

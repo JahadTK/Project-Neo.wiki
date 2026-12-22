@@ -15,7 +15,7 @@ The [[Web page]]'s Advanced tab shows the same settings, each with an explanatio
 | `ngram_file` | *(empty)* | the n-gram table's file, if it is not next to the model (or in `ngram/` there). It may be on another drive |
 | `ngram` | `auto` | where the 41 GB n-gram table is read from: `ram`, `drive`, or `auto` (ram if it fits). Same answers either way; see [[Memory and the n-gram table]] |
 | `ngram_table` | `full` | (1.0.0) which n-gram table: `full` (41 GB, as released) or `small` (21.8 GB, rounded to 8 bits); found or downloaded when changed; see [[Memory and the n-gram table]] |
-| `images` | `off` | image input: `on` (PNG, JPEG and WebP in chat messages; the 0.9 GB image projector, about 2 GB of memory) or `off`. Text answers are the same either way; see [[Images]] |
+| `images` | `off` | image input: `on` (PNG, JPEG and WebP in chat messages; the 0.9 GB image projector) or `off`. Text answers are the same either way; see [[Images]] |
 | `projector_file` | *(empty)* | the image projector's file, if it is not next to the model |
 | `gpus` | `0` | which cards, by the numbers `nvidia-smi` shows: one (`0`) or as many as the computer has (`0,1,2,...`). They share one port and one model; see [[Several cards]] |
 | `conversations_days` | `0` | (1.0.0) delete conversations not used for so many days, in memory and on the drive; `0`: never. See [[Long conversations]] |
@@ -56,7 +56,8 @@ Drafting, the loop guard, prompt reading, images and the server. On the web page
 | `image_max_mb` | `20` | the largest image file accepted, in MB (1 to 200) |
 | `image_cache_mb` | `256` | memory for recently read images, in MB, so a repeated image is not read again |
 | `image_max_tokens` | `480` | the most tokens one image becomes (64 to 768); larger images are scaled down. Fewer reads faster, more keeps detail |
-| `image_threads` | `auto` | processor threads for reading images: `auto` (one per core) or a number |
+| `image_encoder` | `card` | (0.11.1) where images are encoded: `card`, the one that reads the prompt (about 0.6 s a photo, no VRAM), or `processor`; see [[Images]] |
+| `image_threads` | `auto` | processor threads for images: `auto` (one per core) or a number; with `image_encoder` = `card` they only decode and resize |
 
 ### Which apply without a restart
 

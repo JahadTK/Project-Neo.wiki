@@ -13,7 +13,7 @@ helper needs `sudo` (`sudo ./neo hardware enable`), and only if you want it.
 | driver | **NVIDIA driver 525 to 580**, with the proprietary kernel module. 580 is the last branch that supports the P100; newer ones do not, and neither do the packages ending in `-open`. |
 | memory | **8 GB at least**, the same for one card or three: the 41 GB n-gram table is shared by every card and counted once. With about 46 GB free (a 64 GB computer) it is kept in memory, which is fastest; with less, it is read from an SSD, which is nearly as fast, or the [small table](Memory-and-the-n-gram-table#the-small-table) (about 29 GB free) is kept in memory. A 12 GB card needs 12.6 GB more. See [[Memory and the n-gram table]]. |
 | drive | an **SSD**, with about 58 GB free. A hard disk is not suitable, unless the n-gram table fits into memory. |
-| processor | any 64-bit Intel or AMD processor. Images need AVX2 to be practical: about 5 seconds for a photo, against a minute and a half or more without it. |
+| processor | any 64-bit Intel or AMD processor. Nothing needs AVX2: since 0.11.1 images are encoded on the card. |
 
 A P100 that the computer does not show at all usually needs **"Above 4G Decoding"** turned on in the BIOS, and its power
 cable, which is the processor (EPS) type rather than a PCIe one.
@@ -37,7 +37,7 @@ Setup asks a few questions and does the rest:
 7. **image input** (PNG, JPEG and WebP in chat messages, off by default): it needs the image projector, a 0.9 GB download, and
    about 2 GB of memory; text answers are the same either way. See [[Images]].
 
-Then it downloads the ready-made engine (37.5 MB), the server's Python packages and the model (56.5 GB, or whatever part of
+Then it downloads the ready-made engine (37.7 MB), the server's Python packages and the model (56.5 GB, or whatever part of
 it you do not have yet, plus the image projector if you turned images on), checks everything, starts the server and tests it. **No compiler and no CUDA toolkit are
 needed.** If it is interrupted, run it again and it continues.
 

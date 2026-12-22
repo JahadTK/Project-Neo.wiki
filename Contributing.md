@@ -30,6 +30,7 @@
 | several conversations on a card | `server/tests/test_slots.py` and `test_slots_cards.py` against a running server; `test_slots` in `engine/tests/` |
 | the connection, stopping | `server/tests/test_http.py`, `server/tests/test_stop.py` (no card, no model) |
 | logprobs, metrics, the web page's figures | `server/tests/test_logprobs.py`, `server/tests/test_metrics.py`, `server/tests/test_monitor.py` |
+| images on a card next to other conversations | `server/tests/test_images_live.py` against a running server; `test_vision_gpu` in `engine/tests/` (card against processor) |
 | images, several cards | `server/tests/test_images.py`, `server/tests/test_pool.py` |
 | the chat template | `python3 server/tests/test_render.py MODEL.gguf` |
 | special tokens | `python3 server/tests/test_special.py http://127.0.0.1:8094 MODEL.gguf` |
