@@ -36,8 +36,14 @@ URLs for its clients can be made to reach addresses they cannot.
 
 ## Where it runs
 
-The image encoder (447M parameters) runs on the **CPU**, inside the server. Every card keeps all its VRAM for the text
-model, and one encoder serves all the cards. It takes about **2 GB of system memory**.
+Since 0.11.1 the image encoder (447M parameters) runs on **the card that reads the prompt**. It takes no VRAM from the text model: its 27 layers
+pass one after the other through the memory in which prompts are read, which is free at that moment. Its weights are in system memory once,
+whatever the number of cards: the 0.9 GB file itself, and a transfer buffer of 32 MB. While a card encodes an image, the other conversations on it
+wait, about half a second; their answers are the same to the last bit.
+
+`./neo config image_encoder processor` (Advanced, Images, on the web page, where it applies at once) runs it on the processor as before
+0.11.1: seconds instead of tenths of a second, and 1.8 GB more memory, but the card's other conversations go on meanwhile. The processor also
+steps in by itself when a card cannot take an image. The results are the same but for rounding (a relative difference of 0.00003).
 
 ## Sizes
 
@@ -48,20 +54,22 @@ keeps detail.
 
 ## Encode time
 
-i9-7900X (10 cores), by image size:
+By image size, on a P100 and on an i9-7900X (10 cores):
 
-| image | tokens | time, with AVX-512 |
-| --- | ---: | ---: |
-| 320x240 | 80 | 0.8 s |
-| 768x576 | 432 | 5.8 s |
-| 1024x768 | 450 (scaled) | 6.1 s |
-| 1920x400 | 480 (scaled) | 6.7 s |
+| image | tokens | on the card | processor, AVX-512 |
+| --- | ---: | ---: | ---: |
+| 320x240 | 80 | 0.19 s | 1.7 s |
+| 640x480 | 300 | 0.33 s | 4.4 s |
+| 768x576 | 432 | 0.44 s | 6.8 s |
+| 1024x768 | 450 (scaled) | 0.61 s | 7.1 s |
+| 1920x400 | 480 (scaled) | 0.54 s | 7.7 s |
 
-That is with AVX-512; with AVX2 only, about 15% more (7.6 s for 480 tokens). Without AVX2 (Intel before 2013, such as the
-Xeon E5 v1 and v2) it works, with the same result but for rounding, and takes far too long for everyday use: a 640x480 photo
-took 90 s on this processor held to its basic instructions, against 5.0 s with AVX2 and 4.1 s with AVX-512. The encoder picks the best the CPU has when it
-starts. The time grows with the tokens an image becomes, not with its file size; while two cards write answers, an encode
-takes about 30% longer, and the cards lose no speed.
+**Processors without AVX2** (Intel before 2013, such as the Xeon E5 v1 and v2) needed more than two minutes for a photo on 10 cores, and more on
+fewer. With the card doing it, the processor only decodes and resizes the picture. A card on a PCIe 3.0 x8 link needs a little longer, since the
+encoder's 0.9 GB cross it for every image, and so does a card with a long context, which reads prompts in small steps (0.9 s at 512 tokens a
+step).
+
+The chart shows the **processor** alone, with AVX-512 and with AVX2, as measured for 0.6.0:
 
 ![Encode time by image size, AVX-512 and AVX2](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/wiki/neo-image-encode.png)
 
@@ -111,7 +119,8 @@ All in `neo.conf`, with `./neo config NAME VALUE` or on the [[Web page]]'s Advan
 | `image_max_mb` | `20` | the largest image file accepted, in MB (1 to 200) | at once |
 | `image_cache_mb` | `256` | memory for recently read images, in MB, so a repeated image is not read again | restart |
 | `image_fetch` | `off` | `on` fetches images given as http(s) addresses; `off` accepts only images sent with the request | at once |
-| `image_threads` | `auto` | processor threads for reading images: `auto` (one per core) or a number | restart |
+| `image_encoder` | `card` | where images are encoded: `card` or `processor` (0.11.1) | at once |
+| `image_threads` | `auto` | processor threads for images: `auto` (one per core) or a number; on the card they only decode and resize | restart |
 | `projector_file` | *(empty)* | the image projector's file, if it is not next to the model | restart |
 
 ## Seeing what it did

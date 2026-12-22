@@ -44,7 +44,7 @@ With one card the line reads `card` instead of `card N`, and there is no `togeth
 served and conversations taken over or handed on; see [[Several cards]].
 
 The `images` line says what the running server does; if `neo.conf` has changed since, it says so. With image input off
-it reads `off (./neo config images on: 0.9 GB download, about 2 GB of memory)`.
+it reads `off (./neo config images on: a 0.9 GB download)`.
 
 If the code has changed since the server started, `status` says so and `./neo restart` picks it up.
 
