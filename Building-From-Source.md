@@ -1,6 +1,6 @@
 # Building from source
 
-Most people do not need this: `./neo setup` downloads a ready-made engine (37.7 MB) and needs no compiler and no CUDA
+Most people do not need this: `./neo setup` downloads a ready-made engine (42 MB) and needs no compiler and no CUDA
 toolkit. This page is for building it yourself.
 
 ## The easy way: `./neo setup --build`
