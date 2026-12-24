@@ -19,8 +19,8 @@ Every model on one card and on two that work as one ([[Models]]), measured with 
 | one conversation | fresh text | code / doc edits | reading 39K tokens | writing after it |
 | --- | ---: | ---: | ---: | ---: |
 | Q4_K_XL, two cards | 167.6 | 349 / 375 | 2,239 | 135.8 |
-| IQ3_XXS, two cards | 144.7 | 266 / 285 | 1,992 | 120.1 |
-| IQ2_S, two cards | 145.2 | 266 / 286 | 1,978 | 120.1 |
+| IQ3_XXS, two cards | 163.4 | 334 / 362 | 2,196 | 137.9 |
+| IQ2_S, two cards | 165.9 | 327 / 352 | 2,196 | 142.7 |
 | IQ3_XXS, one card | 115.3 | 197 / 207 | 1,097 | 91.8 |
 | IQ2_S, one card | 116.6 | 196 / 207 | 1,108 | 106.4 |
 | Q4_K_XL, one card | 73.2 | 110 / 115 | 569 | 60.2 |
@@ -28,7 +28,8 @@ Every model on one card and on two that work as one ([[Models]]), measured with 
 ![Every model on one card and on two that work as one](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-models.png)
 
 Swift is as fast as IQ3_XXS. Q4_K_XL gains the most from two cards, because one card cannot hold it and has to fetch a part of its experts from system memory. The smaller files
-gain in reading (1.8 times) more than in writing (1.3 times): a token that is written needs 80 exchanges between the cards, whatever the file.
+read twice as fast on two cards, edit 1.7 times and write fresh text 1.4 times as fast: a token that is written needs 80 exchanges between the cards, whatever the file. On two cards all four are
+about equally fast, because the experts, the only large difference between the files, are then a small part of the time.
 
 ### Long conversations
 
@@ -37,8 +38,8 @@ One conversation in a 1M context that grows step by step: reading the next part 
 | tokens in the conversation | 32K | 128K | 256K | 512K | 900K |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Q4_K_XL, two cards | 2,201 / 149 | 2,053 / 135 | 1,774 / 118 | 1,441 / 100 | 1,107 / 84 |
-| IQ3_XXS, two cards | 1,963 / 129 | 1,883 / 117 | 1,741 / 106 | 1,571 / 92 | 1,346 / 80 |
-| IQ2_S, two cards | 1,995 / 133 | 1,930 / 118 | 1,781 / 103 | 1,603 / 93 | 1,379 / 75 |
+| IQ3_XXS, two cards | 2,174 / 145 | 2,077 / 130 | 1,900 / 123 | 1,694 / 99 | 1,438 / 84 |
+| IQ2_S, two cards | 2,215 / 146 | 2,133 / 127 | 1,944 / 123 | 1,730 / 102 | 1,472 / 81 |
 | IQ3_XXS, one card | 1,107 / 106 | 1,067 / 94 | 976 / 87 | 852 / 76 | 701 / 67 |
 | IQ2_S, one card | 1,111 / 107 | 1,071 / 94 | 993 / 90 | 872 / 79 | 720 / 67 |
 | Q4_K_XL, one card | 566 / 64 | 558 / 60 | 534 / 60 | 495 / 56 | 441 / 49 |
@@ -52,8 +53,8 @@ All together, 128K context each, with short prompts / at 13K to 17K tokens of co
 | conversations writing at once | 1 | 2 | 3 | 4 |
 | --- | ---: | ---: | ---: | ---: |
 | Q4_K_XL, two cards | 187 / 175 | 203 / 183 | 229 / 202 | 229 / 195 |
-| IQ3_XXS, two cards | 168 / 154 | 181 / 164 | 200 / 184 | 201 / 178 |
-| IQ2_S, two cards | 174 / 150 | 183 / 163 | 202 / 183 | 202 / 183 |
+| IQ3_XXS, two cards | 193 / 174 | 207 / 184 | 236 / 208 | 238 / 204 |
+| IQ2_S, two cards | 182 / 169 | 200 / 181 | 231 / 206 | 234 / 208 |
 | IQ3_XXS, one card | 142 / 127 | 150 / 134 | 161 / 143 | 159 / 138 |
 | IQ2_S, one card | 141 / 125 | 148 / 133 | 160 / 142 | 159 / 141 |
 | Q4_K_XL, one card | 81 / 76 | 77 / 73 | 79 / 75 | 77 / 75 |
@@ -63,8 +64,8 @@ Several long conversations at once, each with the longest context there is for s
 | several long conversations writing | two: longest context each | index bits | together at 200K tokens each | four: longest context each | index bits | together at 100K tokens each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Q4_K_XL, two cards | 1M | 16 | 139 | 1M | 8 | 170 |
-| IQ3_XXS, two cards | 1M | 8 | 132 | 669K | 8 | 158 |
-| IQ2_S, two cards | 1M | 16 | 135 | 1M | 16 | 157 |
+| IQ3_XXS, two cards | 1M | 8 | 144 | 669K | 8 | 171 |
+| IQ2_S, two cards | 1M | 16 | 143 | 1M | 16 | 177 |
 | IQ3_XXS, one card | 1M | 8 | 109 | 669K | 8 | 126 |
 | IQ2_S, one card | 1M | 16 | 113 | 1M | 16 | 127 |
 | Q4_K_XL, one card | 1M | 8 | 65 | 470K | 8 | 66 |
@@ -76,8 +77,8 @@ A prompt of 50K tokens is read while another conversation writes at 14K tokens o
 | reading + writing, tokens per second | `writing` | `balanced` | `reading` |
 | --- | ---: | ---: | ---: |
 | Q4_K_XL, two cards | 854 + 117 | 1,346 + 72 | 1,753 + 31 |
-| IQ3_XXS, two cards | 796 + 101 | 1,228 + 62 | 1,648 + 25 |
-| IQ2_S, two cards | 796 + 99 | 1,215 + 62 | 1,632 + 26 |
+| IQ3_XXS, two cards | 870 + 111 | 1,346 + 68 | 1,786 + 29 |
+| IQ2_S, two cards | 877 + 112 | 1,347 + 69 | 1,806 + 30 |
 | IQ3_XXS, one card | 451 + 81 | 693 + 50 | 917 + 22 |
 | IQ2_S, one card | 455 + 80 | 705 + 49 | 922 + 21 |
 | Q4_K_XL, one card | 232 + 45 | 359 + 26 | 475 + 9 |

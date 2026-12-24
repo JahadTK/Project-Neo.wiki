@@ -29,6 +29,21 @@ been verified.
   The weights decode exactly to fp16 integers. Block scales, Q4_K/Q5_K mins (with fp32 activation sums), the sums across
   lanes and the row sums stay fp32.
 
+## 1.0.0: two cards as one
+
+Two linked cards each compute their half of every sum and add the halves in fp32, so the numbers are rounded in another order than on one card. Their kernels for writing also take products in
+fp16 pairs where one card's use fp32: in the expert halves always, and in the 4 to 6 bit matrices for drafting windows of 3 tokens or more (2 with several slots). A quant is exact in fp16, the activations are scaled per 256 values by a power of
+two, and 16 or 32 products are added before the sum goes on in fp32. Perplexity on the same tokens, chunks of 512 / one chunk of 32,768:
+
+| | one card, code | two cards, code | one card, documentation | two cards, documentation |
+| --- | ---: | ---: | ---: | ---: |
+| IQ3_XXS | 2.2014 / 1.4210 | 2.1985 / 1.4218 | 3.3893 / 2.2982 | 3.3932 / 2.2974 |
+| Swift IQ3_XXS | 2.1832 / 1.4193 | 2.1820 / 1.4174 | 3.3216 / 2.2958 | 3.3204 / 2.2938 |
+| IQ2_S | 2.1933 / 1.4390 | 2.1959 / 1.4391 | 3.4951 / 2.3291 | 3.4927 / 2.3298 |
+
+The differences go both ways and are at most 0.14%. Conversations next to each other on two cards do not change each other's answers by a bit, as on one card. `NEO_HALF=0 NEO_LS_WIN=0` takes the general kernels. **One card's
+kernels are not touched by any of this.**
+
 ## 1.0.0: the context index in 32, 16 or 8 bits
 
 With long contexts each token picks 512 blocks of 4 tokens to attend to, by scoring an index key of every block (128 numbers a block and

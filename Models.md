@@ -51,8 +51,8 @@ One conversation, tokens per second (more: [[Performance]]):
 | one conversation | fresh text | code / doc edits | reading 39K tokens | writing after it |
 | --- | ---: | ---: | ---: | ---: |
 | Q4_K_XL, two cards | 167.6 | 349 / 375 | 2,239 | 135.8 |
-| IQ3_XXS, two cards | 144.7 | 266 / 285 | 1,992 | 120.1 |
-| IQ2_S, two cards | 145.2 | 266 / 286 | 1,978 | 120.1 |
+| IQ3_XXS, two cards | 163.4 | 334 / 362 | 2,196 | 137.9 |
+| IQ2_S, two cards | 165.9 | 327 / 352 | 2,196 | 142.7 |
 | IQ3_XXS, one card | 115.3 | 197 / 207 | 1,097 | 91.8 |
 | IQ2_S, one card | 116.6 | 196 / 207 | 1,108 | 106.4 |
 | Q4_K_XL, one card | 73.2 | 110 / 115 | 569 | 60.2 |

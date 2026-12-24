@@ -34,8 +34,8 @@ One to four conversations, greedy, 128K context, each past its prompt; measured 
 | conversations writing at once | 1 | 2 | 3 | 4 |
 | --- | ---: | ---: | ---: | ---: |
 | Q4_K_XL, two cards | 187 / 175 | 203 / 183 | 229 / 202 | 229 / 195 |
-| IQ3_XXS, two cards | 168 / 154 | 181 / 164 | 200 / 184 | 201 / 178 |
-| IQ2_S, two cards | 174 / 150 | 183 / 163 | 202 / 183 | 202 / 183 |
+| IQ3_XXS, two cards | 193 / 174 | 207 / 184 | 236 / 208 | 238 / 204 |
+| IQ2_S, two cards | 182 / 169 | 200 / 181 | 231 / 206 | 234 / 208 |
 | IQ3_XXS, one card | 142 / 127 | 150 / 134 | 161 / 143 | 159 / 138 |
 | IQ2_S, one card | 141 / 125 | 148 / 133 | 160 / 142 | 159 / 141 |
 | Q4_K_XL, one card | 81 / 76 | 77 / 73 | 79 / 75 | 77 / 75 |
@@ -69,8 +69,8 @@ writes at about 14K tokens of context; 128K context, two slots; read + written, 
 | reading + writing, tokens per second | `writing` | `balanced` | `reading` |
 | --- | ---: | ---: | ---: |
 | Q4_K_XL, two cards | 854 + 117 | 1,346 + 72 | 1,753 + 31 |
-| IQ3_XXS, two cards | 796 + 101 | 1,228 + 62 | 1,648 + 25 |
-| IQ2_S, two cards | 796 + 99 | 1,215 + 62 | 1,632 + 26 |
+| IQ3_XXS, two cards | 870 + 111 | 1,346 + 68 | 1,786 + 29 |
+| IQ2_S, two cards | 877 + 112 | 1,347 + 69 | 1,806 + 30 |
 | IQ3_XXS, one card | 451 + 81 | 693 + 50 | 917 + 22 |
 | IQ2_S, one card | 455 + 80 | 705 + 49 | 922 + 21 |
 | Q4_K_XL, one card | 232 + 45 | 359 + 26 | 475 + 9 |
