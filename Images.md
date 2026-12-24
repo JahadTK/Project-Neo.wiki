@@ -69,9 +69,7 @@ fewer. With the card doing it, the processor only decodes and resizes the pictur
 encoder's 0.9 GB cross it for every image, and so does a card with a long context, which reads prompts in small steps (0.9 s at 512 tokens a
 step).
 
-The chart shows the **processor** alone, with AVX-512 and with AVX2, as measured for 0.6.0:
-
-![Encode time by image size, AVX-512 and AVX2](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/wiki/neo-image-encode.png)
+![Encode time by image size, on the card and on the processor](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/wiki/neo-image-encode.png)
 
 ## Against llama.cpp
 
@@ -85,7 +83,7 @@ the KL divergence from llama.cpp is 0.006 to 0.039 nats a token (the same answer
 same whether the image comes from Neo's encoder or from llama.cpp's, so what difference there is comes from the text model,
 not from the image.
 
-![Images against llama.cpp](https://raw.githubusercontent.com/JahadTK/Project-Neo/v0.8.0/docs/images/wiki/neo-image-agreement.png)
+![Images against llama.cpp](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/wiki/neo-image-agreement.png)
 
 ## An image is read once
 
