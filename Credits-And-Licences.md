@@ -35,6 +35,7 @@ The `neo-engine-*.tar.gz` of a GitHub release also contains, linked statically:
   (Apache 2.0), or with the Swift choice the weights from
   [ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF) (Apache 2.0) and
   the n-gram table from ISTA-DASLab's release.
+- With `./neo get q4`: UD-Q4_K_XL and its n-gram table from [unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) (Apache 2.0).
 - With image input on: the image projector `mmproj-Qwen4-35B-A3B-BF16.gguf` (0.9 GB) from the same ISTA-DASLab release
   (Apache 2.0), at the same pinned revision as the model.
 - The server's Python packages from PyPI (`setup/requirements.txt`): jinja2 and MarkupSafe (BSD-3-Clause), tokenizers
@@ -46,7 +47,8 @@ The `neo-engine-*.tar.gz` of a GitHub release also contains, linked statically:
 
 - [ggml / llama.cpp](https://github.com/ggml-org/llama.cpp): the GGUF format and the quantization formats Project Neo
   reads, and the reference it is checked against.
-- [ISTA-DASLab](https://huggingface.co/ISTA-DASLab): the GSQ-RCO quantization, the IQ3_XXS file and the image projector.
+- [ISTA-DASLab](https://huggingface.co/ISTA-DASLab): the GSQ-RCO quantization, the IQ3_XXS and IQ2_S files and the image projector.
+- [Unsloth](https://huggingface.co/unsloth): the UD-Q4_K_XL file (Apache 2.0).
 - [nothings/stb](https://github.com/nothings/stb): `stb_image.h`, which decodes the PNG and JPEG images.
 - [libwebp](https://chromium.googlesource.com/webm/libwebp): the WebP decoder.
 - [UkisAI](https://huggingface.co/ukisai): Swift Qwen4-35B-A3B and its GSQ-RCO IQ3_XXS file (Apache 2.0).
