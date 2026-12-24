@@ -194,6 +194,7 @@ names for it.
 | `NEO_ATTN_CELLS` | `80` | selected cells per block in the decode attention (see [[Numerics]]); `0` splits the work by position, as before |
 | `NEO_IDX_T`, `NEO_GDN4`, `NEO_HC_TAIL`, `NEO_MTP_KV` | `1` | the newer indexer, decode GDN, decode hc chain and MTP catch-up; `0` restores the older ones |
 | `NEO_SLOTS`, `NEO_BALANCE`, `NEO_PROMPT_ORDER` | `1`, `balanced`, `shortest` | (0.10.0) the settings `slots`, `balance` and `prompt_order` for a server started by hand (`--slots`, `--balance`, `--prompt-order`); `./neo` gives the options |
+| `NEO_HALF`, `NEO_HK_WIN`, `NEO_LS_WIN` | `1`, `1`, `3` | (1.0.0) two linked cards: the kernels for the IQ2 and IQ3 expert halves, the same grouped by expert for wide drafting windows, and the 4 to 6 bit matrices in windows from that many tokens on; `0` takes the general kernels. See [[Numerics]] |
 | `NEO_SLOT_JOIN` | `1` | (0.10.0) with several slots: conversations that write share the steps of the model; `0`: each step serves one of them. Same results |
 | `NEO_GPUS` | unset | the cards for `server/run_unity.sh` when `--gpus` is not given; `./neo` sets it |
 | `NEO_POOL_DEBUG` | unset | `1` logs every routing decision and handover to the server log |

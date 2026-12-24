@@ -2,8 +2,8 @@
 
 Project Neo is a CUDA inference engine for **Qwen4-35B-A3B** on one or more **Tesla P100** cards (16 GB, or [12 GB](12-GB-cards)). It was written
 from scratch for `sm_60` and for this model's GGUF; it does not link ggml or llama.cpp (one ggml header is borrowed for the
-quantized block layouts). Every weight the GPU multiplies sits in VRAM, and it serves OpenAI and Anthropic API requests with tool
-calls for agents.
+quantized block layouts). The model sits in VRAM, on one card or split over two; what does not fit there comes from system memory as it is needed. It serves
+OpenAI and Anthropic API requests with tool calls for agents.
 
 **New in 1.0.0:** any model on any card, or on two cards that work as one, side by side at one address ([[Models]]); a larger, more accurate model
 for two cards; the 12 GB P100 ([[12 GB cards]]); 1M contexts for two conversations at once ([[Several conversations]]); models that come with a request and go when
@@ -93,7 +93,7 @@ and the place to start.
 
 ## What Project Neo is not
 
-- **Not a general model runner.** It reads one architecture (`qwen4exp`) and one model family. Another GGUF will not load.
+- **Not a general model runner.** It reads one architecture (`qwen4exp`) and runs four files of one model ([[Models]]).
 - **Not for other cards.** It is built for `sm_60` and checks for a Tesla P100 at startup. Other cards
   do not work. The 12 GB P100 does since 1.0.0 ([[12 GB cards]]).
 - **Not for Windows, WSL or macOS.** The P100 needs a real Linux install with the proprietary NVIDIA kernel module.

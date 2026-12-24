@@ -9,7 +9,7 @@
 | `engine/third_party/` | ggml's `ggml-common.h` (block layouts and grid tables), `stb_image.h`, and libwebp's decoder; see [[Credits and licences]] |
 | `engine/data/` | the MTP draft vocabulary |
 | `neo`, `setup/` | the `./neo` command: setup, start and stop, doctor, update |
-| `server/` | the server: `neo_server.py` (the HTTP side and the request path), `multi_gpu_server.py` (several cards), `pool.py` (routing and handover), `images.py` (image input), `anthropic_api.py`, `responses_api.py`, `lark.py` (grammars of custom tools), `constrain.py`, `logprobs.py` and `metrics.py`, its tests, and `run.sh` and `run_unity.sh` |
+| `server/` | the server: `front.py` (the address, the page, passing requests on), `fleet.py` (which model is where), `worker.py` (one model's process), `neo_server.py` (a model's HTTP side and request path), `multi_gpu_server.py` (several cards), `pool.py` (routing and handover), `images.py` (image input), `anthropic_api.py`, `responses_api.py`, `lark.py` (grammars of custom tools), `constrain.py`, `logprobs.py` and `metrics.py`, its tests, and `run.sh` and `run_unity.sh` |
 | `server/web/`, `server/monitor.py` | the web page and what it reads (`telemetry.py`: cards, processor, memory, drives) |
 | `server/neo_hardware.py` | the Hardware tab's root helper (`sudo ./neo hardware enable`) |
 | `release/` | how the ready-made engine is built and packed, and its notice |
@@ -31,13 +31,15 @@
 | the connection, stopping | `server/tests/test_http.py`, `server/tests/test_stop.py` (no card, no model) |
 | logprobs, metrics, the web page's figures | `server/tests/test_logprobs.py`, `server/tests/test_metrics.py`, `server/tests/test_monitor.py` |
 | images on a card next to other conversations | `server/tests/test_images_live.py` against a running server; `test_vision_gpu` in `engine/tests/` (card against processor) |
+| several models: loading, unloading, passing requests on | `server/tests/test_fleet.py`, `server/tests/test_front.py` (no card, no model) |
+| who may ask what | `server/tests/test_security.py` |
 | images, several cards | `server/tests/test_images.py`, `server/tests/test_pool.py` |
 | the chat template | `python3 server/tests/test_render.py MODEL.gguf` |
 | special tokens | `python3 server/tests/test_special.py http://127.0.0.1:8094 MODEL.gguf` |
 | `./neo` itself | `python3 setup/tests/test_setup.py` |
 | the update check | `python3 server/tests/test_updates.py` (a stand-in for GitHub's API) |
 | the Hardware tab | `sudo python3 server/tests/hardware_live.py` on a machine without other fan or clock tools; `--dry` changes nothing |
-| the engine | the targets in `engine/tests/`, built by CMake (among them `test_restore`, which compares a conversation taken up by another process byte for byte with one that went on, `test_logprobs` against a CPU reference, `test_sample`, and `path_kl` for perplexity and KL of a forward path) |
+| the engine | the targets in `engine/tests/`, built by CMake (among them `test_restore`, which compares a conversation taken up by another process byte for byte with one that went on, `test_logprobs` against a CPU reference, `duo_dump`, which compares the logits of two builds or of one card and two, `test_sample`, and `path_kl` for perplexity and KL of a forward path) |
 
 **A card with less memory.** `NEO_TEST_VRAM=MiB` makes the engine and setup behave as if every card had only that much memory, in every size
 decision; a list gives one number a card (`0,12190`: the second card only). 12190 stands for the 12 GB P100. It does not make the card slower.
@@ -57,6 +59,7 @@ The bench scripts read their paths from the environment (`bench/env.sh`): `NEO_M
 named in `bench/env.sh`), `LLAMA_CPP_BIN` (llama.cpp's `build/bin`, for `bench/llama_ref.sh` and `bench/ppl_compare.sh`),
 `NEO_DATA` (token files for the precision gates) and `NEO_OUT` (results).
 
+- `bench/matrix.py` measures every model on one card and on two that work as one: the tables of 1.0.0.
 - `bench/ab.sh` alternates two builds on one card, A B A B, for a clean comparison.
 - `bench/ctx_speed.py` measures prompt reading and decode at chosen prompt lengths.
 - `bench/mixes.py` measures several conversations on one card: writing together, reading while others write, waiting.
@@ -64,7 +67,7 @@ named in `bench/env.sh`), `LLAMA_CPP_BIN` (llama.cpp's `build/bin`, for `bench/l
 - `bench/needle.py` and `bench/needle_long.py` check that a code hidden deep in a long prompt is found.
 
 The charts in `docs/images/` are drawn by the scripts in `bench/charts/`, and each script says at its top which ones it draws
-(`python bench/charts/v090_charts.py`: the cover and the several-card chart); they need
+(`python bench/charts/v100_charts.py`: the charts of 1.0.0, from `bench/results-1.0.0`); they need
 Pillow and the Windows fonts Georgia and Consolas (set `BENCH_FONTS` if they are not in `C:\Windows\Fonts`).
 
 ## The rules this project keeps

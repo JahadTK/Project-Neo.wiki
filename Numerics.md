@@ -5,7 +5,8 @@ been verified.
 
 ## Precision
 
-- **Weights are used exactly as stored.** Dequantization matches llama.cpp bit for bit for all 13 types in the file.
+- **Weights are used exactly as stored.** Dequantization matches llama.cpp bit for bit for every type in the files. Where the engine keeps them in another order in VRAM, every
+  value is compared at load.
 - **K/V cache**: int8 (`q8_0` blocks, Hadamard-rotated like llama.cpp's `q8_0` cache).
 - **Single-token decode, decode experts, attention and the GDN state**: fp32 activations and fp32 accumulation.
 - **Prompt reading** (windows of 17+ tokens), quantized matrices including experts: half2 by default, chosen after quality

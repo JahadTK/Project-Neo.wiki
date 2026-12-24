@@ -367,7 +367,7 @@ The full-text figures for 0.7.0's drafting windows are on [[Numerics]].
 
 ## Swift against ISTA
 
-The two model files setup offers (see [[Installation]]), on one card with the same settings. Thinking was measured on 54
+The two IQ3_XXS files (see [[Installation]]), on one card with the same settings. Thinking was measured on 54
 prompts with reasoning on (greedy, effort xhigh): the 24 reasoning prompts of `bench/hesitation_prompts.json` and 30
 original prompts with known answers (`bench/known_answers.json`), tokens counted with the model's tokenizer
 (`bench/variants.py`). Measured with 0.5.1.
@@ -394,13 +394,12 @@ slightly lower on both texts. The speed is the same within 1.5%, as it should be
 
 - **Speed**: upstream Scream-P100's `bench/bench.py` (Megla123/Scream-P100), one slot. Its tests: `fresh` (12 new
   prompts, 300 tokens each, greedy, reasoning low), `edit` (the model repeats a Python file and a Markdown file with a
-  small change; drafting pays here), `long` (one cold read of ~38.8K tokens, then up to 200 tokens). The 2K and 8K prompt
-  rates come from `bench/ctx_speed.py`.
+  small change; drafting pays here), `long` (one cold read of ~38.8K tokens, then up to 200 tokens). `bench/matrix.py` runs them for every model, and measures the
+  2K and 8K prompts, long and several conversations itself.
 - **Clean A/B on one card**: a freshly started server for each run, the builds alternating (A B A B), the mean of two
   to four runs, as each table says (`bench/ab.sh`, `bench/abn.sh`, `bench/prompt_ab.sh`). Warm: the n-gram table already in the page cache. The loop
   guard is off for speed runs.
-- Nothing else was running on the machine during Project Neo's runs. The 2K and 8K prompt rates are means of two cold
-  starts; a 2K prompt varies a few percent from start to start.
+- Nothing else was running on the machine during Project Neo's runs. A 2K prompt varies a few percent from start to start.
 - **Several cards**: three P100s (the third on PCIe x8), 64K context, greedy, `bench/cards.py`: N identical conversations
   started together, one per card, streamed. Each one's decode rate comes from the server's timings; the sum is counted
   over the common decode window with the model's tokenizer. Two clean runs per card count (prompt reading: three), a fresh server for each.
@@ -409,8 +408,7 @@ slightly lower on both texts. The speed is the same within 1.5%, as it should be
 
 ## What to expect on your machine
 
-- Writing (decode) is about 108 tokens/s on one card for fresh text, about 99 for a long answer; each card adds its own decode rate
-  (about 325 tokens/s summed on three for fresh text, 297 for long answers), not speed to a single answer.
-- Reading a long prompt is fast (about 1,040 tokens/s), but a very long prompt still takes time: 60K tokens just under a
-  minute.
+- Writing is about 115 tokens/s on one card for fresh text with the default file, greedy, about 105 at the model's own sampling settings, and about 200 in edits. Copies on more cards
+  each add their own rate (345 on three), not speed to a single answer; two linked cards make one answer faster.
+- One card reads about 1,090 tokens/s, so a prompt of 60K tokens takes just under a minute; two linked cards read about twice as fast.
 - With `ngram = drive`, expect a few percent less while the table is cold. See [[Memory and the n-gram table]].

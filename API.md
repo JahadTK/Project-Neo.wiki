@@ -7,7 +7,8 @@ The server speaks three APIs on one port:
 
 How to point Claude Code, Codex CLI and the SDKs at it: [[Setting up tools]].
 
-The model name can be anything; the API key only matters if you set one. **One request runs at a time on each card**,
+**The model's name chooses the model** (since 1.0.0): one of those that `GET /v1/models` lists. A name Neo does not know goes to the model that was loaded first, so with one model
+loaded any name will do; the name of a model that is here but not loaded gets an error, or loads it ([[Models]]). The API key only matters if you set one. **One request runs at a time on each card**,
 unless you let a card serve [[Several conversations]]. The others wait their turn, in the order they arrived, and a client that
 disconnects gives up its place, also in the queue and during a long prompt read.
 
@@ -94,6 +95,7 @@ Since 0.11.0 the entry of `GET /v1/models` has the fields of OpenRouter's model 
 | `supported_parameters` | the request fields the server honours |
 | `reasoning` | the levels (`none`, `low`, `high`, `xhigh`), the server's default, and that it can be turned off |
 | `capabilities` | `vision`, `tool_calling`, `reasoning` and `structured_outputs`, each true or false |
+| `status`, `quantization` | (1.0.0) `loaded`, `loading` or `unloaded`, and the file's quant. Every model on the computer is listed, the loaded ones first |
 
 `medium` and `minimal` are accepted in requests but not listed: they are taken as `high` and `low`. In Anthropic's shape the model has
 `capabilities` as in Anthropic's own list.

@@ -78,8 +78,8 @@ The model's token embedding (BF16, 1 GB) also stays in system memory, memory-map
 
 The default is a 64K context (65,536 tokens), with prompts read 2,048 tokens at a time (the batch). All GPU memory is
 reserved while the server starts, before it reports ready (`neo: ready: all VRAM reserved, ...` in its log). Nothing
-more is allocated after that, so a running server cannot run out of VRAM. On a P100 with nothing else on the card, 425 MiB
-stay free at 64K and about 160 MiB at 768K.
+more is allocated after that, so a running server cannot run out of VRAM. Only a few hundred MiB
+of the card stay free.
 
 - **The K/V cache** of older tokens (about 12 KB a token) lives in system memory; the card keeps the newest ones and those
   used recently, in whatever space the context's index leaves: about 100K tokens while a 768K context is nearly empty,

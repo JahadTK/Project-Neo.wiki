@@ -98,7 +98,7 @@ and 84 of 84 without were the one used longest ago.
 
 ## How it works
 
-- **One process, one worker per card** (one per slot, with several slots), each card with its own complete model in that card's VRAM.
+- **One process for all copies of a model, one worker per card** in it (one per slot, with several slots), each card with the complete model in its own VRAM.
 - **One conversation store for all cards** (pinned system memory, 4,096-token pages), so a parked conversation is a list of
   pages any card can pick up. The 41 GB n-gram table is shared and counted once.
 - **Routing**: which card serves a request is decided by its tokens, see [below](#which-card-serves-a-request).
@@ -140,8 +140,8 @@ If you worked around it with an `X-Conversation-Id` header, you can leave it out
 
 - **Memory**: the n-gram table is counted once, but each card needs its own VRAM. 12 GB and 16 GB cards can serve one port together ([[12 GB cards]]). Host memory for conversations
   is one budget for all cards (`conversations_ram`).
-- **A card that fails to load stops the start**, and the message names the card. A half-working pool would silently halve
-  the throughput.
+- **If one card of a load fails, the whole load fails**, and the message names the card. Half of the copies would silently halve
+  the throughput. Other models go on.
 - **One card runs the same server** since 0.6.1, so a second card can be added later without a restart.
 - **Forced tool calls** (`tool_choice` with several tools) are chosen on the card that serves the request; before 0.6.1
   they were chosen on the first card's engine.

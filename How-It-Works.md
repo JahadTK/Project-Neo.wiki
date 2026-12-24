@@ -9,17 +9,19 @@ OpenAI and Anthropic APIs and, with several cards, decides which card serves eac
 
 - **Written for `sm_60` and this model's GGUF.** It does not link ggml or llama.cpp; one ggml header is borrowed for the
   quantized block layouts (see [[Credits and licences]]).
-- **Every weight the GPU multiplies sits in VRAM**: 14.03 GB per card, plus 0.49 GB for the MTP draft block.
-- **The model file** is ISTA-DASLab's GSQ-RCO IQ3_XXS build: 3.25 bits per weight on average, a per-tensor mix of IQ1_M,
+- **The model sits in VRAM**: with the default file 14.03 GB per card, plus 0.49 GB for the MTP draft block. Where a model is larger than the card (the 12 GB P100, or `q4` on
+  one 16 GB card) the experts used last stay on it, and the others are read from system memory when a token needs them ([[12 GB cards]]).
+- **The default model file** is ISTA-DASLab's GSQ-RCO IQ3_XXS build: 3.25 bits per weight on average, a per-tensor mix of IQ1_M,
   IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S, IQ4_XS, Q4_K, Q5_K, Q6_K, Q8_0, BF16 and F32 chosen by GSQ + RCO. The engine
-  dequantizes all 13 types bit for bit as llama.cpp does (see [[Numerics]]).
+  dequantizes every type bit for bit as llama.cpp does (see [[Numerics]]). The other three files are mixes of the same kind ([[Models]]).
 - **The forward pass** follows the `qwen4exp` graph: GDN (gated delta net), QSA attention with a block indexer for long
   contexts, hyper-connections, the PLE n-gram embedding, a 256-expert MoE router, and the output head.
 - **Drafting** with the model's own MTP block and with n-gram lookup over the sequence so far. A drafted token is accepted
   only when it matches the model's own choice, so the output is a sample of the model itself; drafting changes speed, not
   what the model means.
 - **Two cards as one** (1.0.0): each card holds half of every expert, of the recurrent layers' heads and of the attention heads, and runs the same steps. Twice a layer the two add
-  their halves, a short window through mailboxes in each other's memory, a prompt's rows copied from card to card while both compute (`engine/src/duo.cu`).
+  their halves, a short window through mailboxes in each other's memory, a prompt's rows copied from card to card while both compute (`engine/src/duo.cu`). The halves of the experts have
+  kernels of their own, one set for Q4_K to Q6_K and one for the IQ2 and IQ3 types.
 - **Several conversations on one card** (0.10.0, off by default) have their own state each and share the weights and the work
   buffers. Between two layers of a prompt part, and between two steps, the card can go to another conversation
   (`engine/src/gate.cpp`). Conversations that write at the same time run their windows of 2 to 8 tokens as one step of the model, up to
@@ -41,8 +43,11 @@ OpenAI and Anthropic APIs and, with several cards, decides which card serves eac
 
 | file | what |
 | --- | --- |
-| `server/neo_server.py` | the HTTP side, the tokenizer, the request path; one card |
-| `server/multi_gpu_server.py` | the same server for several cards; `./neo` always starts this one, also for one card |
+| `server/front.py` | the address people use: the web page, the settings, `/v1/models`, and passing requests on (1.0.0) |
+| `server/fleet.py` | which models are loaded and where; loading, unloading, and doing so for a request or when idle (1.0.0) |
+| `server/worker.py` | the process of one loaded model (1.0.0) |
+| `server/neo_server.py` | the HTTP side of a model, the tokenizer, the request path |
+| `server/multi_gpu_server.py` | the same for several cards: copies, or two that work as one |
 | `server/pool.py` | routing to cards and slots, and conversation handover between cards |
 | `server/serving.py` | the queue, clients that leave, streams that stay alive |
 | `server/tool_calls.py` | tool-call parsing and rendering |
@@ -51,6 +56,7 @@ OpenAI and Anthropic APIs and, with several cards, decides which card serves eac
 | `server/constrain.py` | constrained output: JSON schemas, regular expressions and grammars compiled for the engine (0.7.0) |
 | `server/logprobs.py`, `server/metrics.py` | log-probabilities in OpenAI's formats, and `GET /metrics` (0.7.0) |
 | `server/images.py` | image input |
+| `server/updates.py`, `server/neo_hardware.py` | the check for updates, and the helper of the Hardware tab |
 | `server/monitor.py`, `server/telemetry.py`, `server/web/` | the web page and what it reads (cards, processor, memory, drives) |
 
 ## Conversations and the store
@@ -64,17 +70,18 @@ recurrent state (GDN, PLE).
 - **A conversation is matched by its longest common token prefix** with the new prompt. That is why continuing a
   conversation costs about half a second instead of re-reading it, and why a client that drops the earlier reasoning still
   continues cheaply.
-- **One store for all cards**, so a parked conversation is a list of pages any card can pick up. That is what makes a
+- **One store for all cards of a model**, so a parked conversation is a list of pages any card can pick up. That is what makes a
   handover take milliseconds. See [[Several cards]].
 
 ## What is on the card, and what is not
 
 | | where |
 | --- | --- |
-| weights (14.03 GB) and the MTP block (0.49 GB) | VRAM, per card |
+| weights (14.03 GB) and the MTP block (0.49 GB) | VRAM, per card; half on each of two linked cards |
+| experts that do not fit on the card | pinned system memory, once for all cards |
 | the newest K/V rows and those used recently | VRAM |
 | older K/V rows and index keys | pinned system memory, shared by all cards |
-| the 41 GB n-gram table | system memory or the SSD, shared by all cards |
+| the n-gram table (41 GB, the small one 21.8 GB, `q4`'s 11.5 GB) | system memory or the SSD, shared by all cards |
 | the token embedding (1 GB) | system memory, shared by all cards |
 
 See [[Memory and the n-gram table]] and [[Long conversations]].
