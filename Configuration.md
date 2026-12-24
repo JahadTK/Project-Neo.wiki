@@ -6,30 +6,29 @@ The [[Web page]]'s Advanced tab shows the same settings, each with an explanatio
 
 > `neo.conf` can hold an API key. Do not share it.
 
+Since 1.0.0 which models are loaded, and on which cards, is not a setting: `./neo load` and the web page do that ([[Models]]).
+
 ## Settings
 
 | name | default | what |
 | --- | --- | --- |
-| `variant` | `ista` | which model file: `ista` (the original) or `swift` (UkisAI's fine-tune that thinks for fewer tokens) or `iq2s` (1.0.0: the original in fewer bits, smaller on the card, less accurate). Same engine, same n-gram table. `./neo config variant swift` finds or downloads the other file |
-| `model` | *(set by setup)* | the model file, split 1 of 2 |
-| `ngram_file` | *(empty)* | the n-gram table's file, if it is not next to the model (or in `ngram/` there). It may be on another drive |
+| `loaded` | *(set by Neo)* | (1.0.0) the models that are loaded at the start, with their cards: `ista:0 q4:1+2`. It follows `./neo load`, `./neo unload` and the web page |
 | `ngram` | `auto` | where the 41 GB n-gram table is read from: `ram`, `drive`, or `auto` (ram if it fits). Same answers either way; see [[Memory and the n-gram table]] |
-| `ngram_table` | `full` | (1.0.0) which n-gram table: `full` (41 GB, as released) or `small` (21.8 GB, rounded to 8 bits); found or downloaded when changed; see [[Memory and the n-gram table]] |
+| `ngram_table` | `full` | (1.0.0) which n-gram table for `ista`, `swift` and `iq2s`: `full` (41 GB, as released) or `small` (21.8 GB, rounded to 8 bits); found or downloaded when changed. `q4` always uses its own; see [[Memory and the n-gram table]] |
 | `images` | `off` | image input: `on` (PNG, JPEG and WebP in chat messages; the 0.9 GB image projector) or `off`. Text answers are the same either way; see [[Images]] |
-| `projector_file` | *(empty)* | the image projector's file, if it is not next to the model |
-| `gpus` | `0` | which cards, by the numbers `nvidia-smi` shows: one (`0`) or as many as the computer has (`0,1,2,...`). They share one port and one model; see [[Several cards]] |
+| `projector_file` | *(empty)* | the image projector's file, if it is not next to one of the models |
 | `conversations_days` | `0` | (1.0.0) delete conversations not used for so many days, in memory and on the drive; `0`: never. See [[Long conversations]] |
-| `idle_unload` | `0` | (1.0.0) minutes without a request (1 to 10080) after which the model is taken off every card; `0`: never. See [[Everyday use]] |
-| `load_on_request` | `off` | (1.0.0) when no card has the model: `off`, requests get an error; `first`, a request loads it on the first free P100; a card's number (or `0,1`), on that card. See [[Everyday use]] |
+| `idle_unload` | `0` | (1.0.0) minutes without a request (1 to 10080) after which a model is taken off its cards; `0`: never. Each model counts for itself. See [[Everyday use]] |
+| `load_on_request` | `off` | (1.0.0) a request for a model that is not loaded: `off`, it gets an error; `last`, it loads the model on the cards it had last; `first`, on the first free ones that fit. Never on a card another model or program uses. See [[Everyday use]] |
 | `after_unload` | `wait` | (1.0.0) with `load_on_request` on, after an unload by hand: `wait`, requests load nothing until `./neo load`; `load`, the next request loads it again |
-| `load_at_start` | `on` | (0.11.0) `on`: the model is loaded when the server starts. `off`: the server starts with nothing on the cards and waits for `./neo load` or the web page; see [[Everyday use]] |
+| `load_at_start` | `on` | (0.11.0) `on`: what was loaded is loaded again when the server starts. `off`: the server starts with nothing on the cards; see [[Everyday use]] |
 | `context` | `65536` | context in tokens: 64K, 128K, 256K, 512K, 768K or 1M, or any size in K up to 1M, for example `467K`. What does not fit on the card stays in memory; see [[Long conversations]] |
 | `slots` | `1` | conversations at once on each card: `1` (the others wait their turn) to `4`. Each has the whole context; what does not fit is refused. See [[Several conversations]] |
 | `index_bits` | `auto` | (1.0.0) how precisely the index of each conversation is kept on the card: `32`, `16` or `8` bits a number, or `auto`: 16, or 8 where 16 do not fit. It raises or lowers the longest context; see [[Several conversations]] |
 | `balance` | `balanced` | with several slots, when one reads a prompt while others write, who goes first: `writing`, `balanced` or `reading` |
 | `prompt_order` | `shortest` | with several slots, when several prompts wait to be read: `shortest` (the least left first), `turns` (a part of each in turn) or `order` (one after the other) |
 | `conversations_ram` | `auto` | memory for conversations that are set aside, in GB: `auto`, `0` (off) or a number |
-| `conversations_disk` | `0` | drive space for those that no longer fit, in GB. `0` is off. The files hold their text |
+| `conversations_disk` | `0` | drive space for those that no longer fit, in GB, for all models together. `0` is off. The files hold their text |
 | `conversations_folder` | *(empty)* | where those files go (default `.neo/conversations`) |
 | `responses_mb` | `64` | memory for responses kept for `previous_response_id` ([Responses API](API#stored-responses)), in MB, the oldest given up first; never on the drive. `0`: none are kept |
 | `port` | `8094` | the port the server listens on |
@@ -37,6 +36,18 @@ The [[Web page]]'s Advanced tab shows the same settings, each with an explanatio
 | `api_key` | *(empty)* | clients must send it as `Authorization: Bearer KEY`. Empty: no key |
 | `reasoning` | `xhigh` | default reasoning effort: `off`, `low`, `high` or `xhigh`. A request can choose its own. On the Messages API it applies only to requests that ask for thinking ([since 0.10.0](API#reasoning-in-the-messages-api)) |
 | `extra_args` | *(empty)* | more options for `server/neo_server.py` (see its `--help`) |
+
+### Settings of one model (1.0.0)
+
+With the model's name in front, for example `./neo config q4.context 256K`. `default` takes the model's own value away again.
+
+| name | what |
+| --- | --- |
+| `q4.context`, `q4.slots`, `q4.index_bits` | as the general settings above, for this model only |
+| `q4.cards` | the cards it had last; `./neo load q4` and `load_on_request` use them |
+| `q4.alias` | its name for apps, if not the one in [[Models]] |
+| `q4.model` | its file, split 1 of 2; `./neo get` sets it |
+| `q4.ngram_file` | its n-gram table, if it is not next to the model (or in `ngram/` there) |
 
 ### Engine options (0.6.0)
 
@@ -49,7 +60,6 @@ Drafting, the loop guard, prompt reading, images and the server. On the web page
 | `loop_guard` | `nudge` | when the model starts repeating itself: `off`, `report`, `nudge`, `end_reasoning` or `stop`; see [[Loop guard]] |
 | `loop_escalate` | `8192` | with `nudge`: tokens a loop may go on after the nudge before the reasoning is ended; `0`: never |
 | `batch` | `auto` | prompt tokens read per step: `auto`, `2048`, `1024` or `512`. Smaller leaves more VRAM for context, and reads more slowly |
-| `alias` | `qwen4-35b-a3b` | the model name the API reports |
 | `stop_grace` | `8` | seconds a running answer gets to finish when the server stops; after that it is cut off and its client is told |
 | `ngram_warm` | `on` | with the n-gram table in memory: load it in the background at start (`on`), or as it is needed (`off`) |
 | `image_fetch` | `off` | images given as http(s) addresses: `on` fetches them, `off` accepts only images sent with the request |
@@ -61,36 +71,32 @@ Drafting, the loop guard, prompt reading, images and the server. On the web page
 
 ### Which apply without a restart
 
-On the web page these apply at once: `reasoning`, `api_key`, `alias`, `loop_guard`, `loop_escalate`, `image_fetch`,
-`image_max_mb`, `balance`, `prompt_order` and `responses_mb`, and `gpus` (the Cards setting: a card is added or taken off while the others
-keep serving). `idle_unload`, `load_on_request`, `after_unload` and `conversations_days` apply at once. `load_at_start` is saved at once and read at the next start. Every other setting waits for "Apply and restart". Changed with `./neo config` or in the file, every setting waits for
-`./neo restart`. See [[Web page]] for what the page
-asks before it restarts.
+On the web page these apply at once: `reasoning`, `api_key`, `loop_guard`, `loop_escalate`, `image_fetch`, `image_max_mb`, `image_encoder`, `balance`, `prompt_order`,
+`responses_mb`, `idle_unload`, `load_on_request`, `after_unload` and `conversations_days`. `load_at_start` is saved at once and read at the next start. A context, a
+number of conversations and an index precision are chosen when a model is loaded, and need no restart of the server. Every other setting waits for "Apply and restart".
+Changed with `./neo config` or in the file, the server's settings wait for `./neo restart`, and a model's own for the next `./neo load`. See [[Web page]] for what the
+page asks before it restarts.
 
 Since 0.11.0 a restart first checks that the new settings can start. If they cannot, the running server stays up and the reason
 is shown. `./neo restart --check` only checks.
 
 ## Notes on the ones that matter
 
-### `gpus`
+### Settings of before 1.0
 
-A list, not a single number. `0` is one card; `0,1,2` is three, sharing one port. Each card keeps a complete copy of the
-model, so a request runs at full single-card speed and the cards add up. There is no limit in the server; use as many as
-the computer has. The numbers are those `nvidia-smi` shows, also inside the server: `1,2` stays cards 1 and 2.
-
-Since 0.6.1 the web page adds and takes off cards while the server runs, and `gpus` follows; `./neo config gpus` still
-needs `./neo restart`. See [[Several cards]].
+`variant`, `model`, `ngram_file`, `gpus` and `alias` described the one model there was. An older `neo.conf` is read as it is: they become that model's own settings, and the
+old file is kept as `.neo/neo.conf.before-1.0`, which `./neo update --rollback` puts back. `./neo config gpus 0,1` and the like answer with what to type now.
 
 ### `context`
 
-64K by default. Larger contexts cost system memory, not card memory: the newest part of the conversation stays on the card
+64K by default, for each model that has none of its own. Larger contexts cost system memory, not card memory: the newest part of the conversation stays on the card
 and older parts are read from the computer's memory as they are needed. A full 768K conversation takes about 10 GB of
 memory besides the n-gram table. See [[Long conversations]].
 
 ### `slots`
 
 1 by default: one request at a time on each card. With 2 to 4, a card serves that many side by side, each with the whole
-context. Of the sizes setup offers, 2 and 3 slots go up to 256K and 4 up to 128K; `./neo config` says what fits when something does not.
+context. How long it can be then depends on the model, its cards and `index_bits`; the web page and `./neo load` say what fits when something does not.
 What it gains, and when it does not: [[Several conversations]].
 
 ### `ngram`
@@ -105,6 +111,19 @@ open to the network without a key is **allowed, with a warning**, instead of ref
 web page say that anyone on the network can use it. Setup offers it directly (`-` at its API key question) and keeps that
 choice when it is run again. With a key set, the
 web page asks for it too. The connection is not encrypted: use it in networks you trust, or behind a proxy with TLS.
+
+### Security
+
+What the server does by itself since 1.0.0:
+
+- **Web pages of other sites** cannot read or change anything through the browser of someone who has Neo running, also without an API key. Requests from pages are checked for
+  the name they were sent to. Addresses, names without a dot, and names such as `neo.local`, `neo.lan` or Tailscale's work as they are. A server **without a key that is opened
+  under a domain name of its own**, behind a proxy for example, shows its settings and figures only after `./neo config extra_args '--allowed-host neo.example.com'`, or with a key.
+- Other sites cannot show the page in a frame.
+- `image_fetch` never fetches from the server's own computer, and an image may take a minute at most.
+- At most 512 connections at once, 128 from one other computer. Requests, grammars and schemas made to be deep, long or slow end with an error.
+- The chat template that comes with a model file runs in a sandbox, and sizes in model files, the image projector and stored conversations are checked before they are used.
+- The processes of the models listen on this computer only and ask for the same key.
 
 ### `images`
 

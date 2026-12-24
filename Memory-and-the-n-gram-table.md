@@ -1,6 +1,6 @@
 # Memory and the n-gram table
 
-The model's 41 GB n-gram table **never goes to the card**. `ngram` in the settings says where it is read from:
+The model's 41 GB n-gram table **never goes to the card**. `ista`, `swift` and `iq2s` use the same one, in memory once; `q4` has its own of 11.5 GB ([[Models]]). `ngram` in the settings says where it is read from:
 
 - `auto` (default): `ram` if it fits with room to spare (about 46 GB free), else `drive`. Each start says which and why.
 - `ram`: the whole table is kept in memory.

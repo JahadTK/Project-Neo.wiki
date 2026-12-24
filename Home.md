@@ -5,6 +5,10 @@ from scratch for `sm_60` and for this model's GGUF; it does not link ggml or lla
 quantized block layouts). Every weight the GPU multiplies sits in VRAM, and it serves OpenAI and Anthropic API requests with tool
 calls for agents.
 
+**New in 1.0.0:** any model on any card, or on two cards that work as one, side by side at one address ([[Models]]); a larger, more accurate model
+for two cards; the 12 GB P100 ([[12 GB cards]]); 1M contexts for two conversations at once ([[Several conversations]]); models that come with a request and go when
+idle ([[Everyday use]]); and updates from the [[Web page]]. Before you update: [Updating](Installation#updating).
+
 **New in 0.11.1:** images are encoded on the card, about 0.6 seconds for a photo instead of 6 to 7, and without AVX2 instead of
 minutes. It takes no VRAM from the text model ([[Images]]). Conversations stored by 0.11.0 are continued.
 
@@ -61,10 +65,12 @@ and the place to start.
 | --- | --- |
 | [[API]] | the OpenAI and Anthropic APIs: endpoints, tool calls, reasoning, constrained output, logprobs, metrics |
 | [[Setting up tools]] | Claude Code, Codex CLI and the official SDKs |
+| [[Models]] | the four model files, loading them, two cards as one, names for apps |
 | [[Web page]] | Monitor, Advanced and Hardware tabs, restarts, and the hardware helper |
 | [[Images]] | PNG, JPEG and WebP input: turning it on, limits, encode times |
 | [[Several conversations]] | several at once on one card: what to expect, and who waits |
-| [[Several cards]] | one port, many cards, and how conversations move between them |
+| [[Several cards]] | copies of a model on many cards, and how conversations move between them |
+| [[12 GB cards]] | the 12 GB P100: what it needs and how fast it is |
 | [[Long conversations]] | contexts up to 1M, and conversations that are set aside and continued |
 | [[Memory and the n-gram table]] | why 8 GB is enough, and RAM versus drive |
 | [[Loop guard]] | what it detects, the modes, and when to turn it off |
@@ -96,5 +102,5 @@ and the place to start.
 
 ## Version
 
-This wiki describes **0.11.0**. Each release has its own notes on the
+This wiki describes **1.0.0**. Each release has its own notes on the
 [releases page](https://github.com/JahadTK/Project-Neo/releases); the changelog is in the repository.

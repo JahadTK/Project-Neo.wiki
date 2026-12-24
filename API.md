@@ -27,8 +27,8 @@ disconnects gives up its place, also in the queue and during a long prompt read.
 | `GET`, `DELETE /v1/responses/ID`, `GET /v1/responses/ID/input_items` | a response kept in memory |
 | `POST /v1/messages` | Anthropic's Messages API, streamed or not |
 | `POST /v1/messages/count_tokens` | `{"input_tokens": n}` from Neo's own tokenizer and chat template |
-| `GET /v1/models` | the model list (one entry; also `/v1/models/ID`), with the context's length (`context_length`, `max_model_len`) and what the model can do; see [The model list](#the-model-list). In Anthropic's shape (`max_input_tokens`, `capabilities`) when the request has an `anthropic-version` header |
-| `GET /health` | whether it is loaded, how many requests run and how many wait; `503` while the model loads, and with `"status": "empty"` while no model is loaded |
+| `GET /v1/models` | the model list (also `/v1/models/ID`): every model on this computer, the loaded ones first ([[Models]]), with the context's length (`context_length`, `max_model_len`), what the model can do, and whether it is loaded (`status`); see [The model list](#the-model-list). In Anthropic's shape (`max_input_tokens`, `capabilities`) when the request has an `anthropic-version` header |
+| `GET /health` | whether a model is loaded, how many requests run and how many wait, `models` (each loaded one and its state) and `failed` (with the reason); `503` while the only model loads, and with `"status": "empty"` while none is loaded |
 | `GET /stats` | cumulative decode steps, drafted, accepted and emitted tokens; the context size, the batch, and the free VRAM now and when the server became ready; parked and stored conversations; one entry per card with the requests it served and the conversations it took over or handed on, and the number of slots |
 | `GET /metrics` | the web page's figures in the Prometheus text format; see [Metrics](#metrics) |
 | `GET /neo/stats`, `/neo/settings`, `/neo/log` | the [[Web page]]'s data |
@@ -359,7 +359,8 @@ every path but `/health` and the page itself, it needs the API key when one is s
 
 | metric | |
 | --- | --- |
-| `neo_info` | version, model and variant as labels (always 1) |
+| `neo_info` | the version as a label (always 1) |
+| `neo_model_ready` | per model (`model` and `variant` labels): 1 when it is loaded (1.0.0) |
 | `neo_up_seconds`, `neo_ready` | time since start; 1 when every card has its model loaded |
 | `neo_requests_total{finish=...}` | requests by how they ended (`stop`, `length`, `tool_calls` and the like; `error`; `cancelled`: the client left) |
 | `neo_requests_running`, `neo_requests_waiting` | requests reading or writing, and those waiting for a card |

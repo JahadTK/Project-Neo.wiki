@@ -11,11 +11,17 @@ How to point Claude Code, Codex CLI and the official SDKs at Neo. What Neo suppo
 - Without an API key on the server, any text will do as the key. Many clients insist on one.
 - Programs that read the model list find the context, the reasoning levels, tools and image input by themselves
   ([since 0.11.0](API#the-model-list)).
-- The model name can be anything. `qwen4-35b-a3b` is the name Neo reports (`./neo config alias`).
+- **The model's name** chooses the model since 1.0.0, for example `qwen4-35b-a3b-iq3_xxs`; `./neo models` lists the names. With one model loaded any name will do, also
+  the `qwen4-35b-a3b` used below: a name Neo does not know goes to the model that was loaded first. See [[Models]].
+- An agent program can give its helpers another model than itself, if both are loaded or `load_on_request` is on.
 
 **Agents need context.** Their instructions and tools stand at the start of every prompt, and files and tool results fill the rest. If
-a session is summarized too often, give it more: `./neo config context 128K`, then `./neo restart`. A longer
+a session is summarized too often, give it more: `./neo load ista 0 --context 128K --switch`, or "Change" on the web page. A longer
 context costs system memory, not speed ([[Long conversations]]).
+
+**Send the reasoning back.** Between tool calls, an agent program should return each assistant message with the `reasoning_content` it came with (`reasoning` works too).
+The model then still knows what it had thought, and Neo has only the new text to read. A program that drops it makes the model start its thinking over, and Neo reads the
+last answer again each time.
 
 **Several agents on one card** wait for each other unless you turn on [[Several conversations]], and even then they gain little.
 

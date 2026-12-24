@@ -10,18 +10,22 @@ It has three tabs: **Monitor**, **Advanced** and **Hardware**.
 
 ## Monitor
 
-- what the cards write now and how fast prompts were read, drafting, and parked conversations;
+- what is written now and how fast prompts were read over the last minute, all cards, models and conversations together, each with the highest value so far (since
+  1.0.0, kept across restarts); drafting, and parked conversations;
 - the processor, memory, the drives (how full the space for stored conversations is, and their activity) and power (cards
   and processor, and tokens per watt-hour);
-- every card in the computer, in number order: Project Neo's cards solid, the others dashed;
+- the loaded models, each with its cards, and the cards that are free or used by another program;
 - the queue, the latest requests (click one for its details, or open the last 100), and a timeline of what each card did
   over the last 1 to 60 minutes.
 
 Each panel opens a pop-up with more: every processor thread, each drive, each card's clocks, link and limits.
 
-### A card's box
+### A model's box
 
-Since 0.10.1 a card's box has one tile for each conversation it can serve (its slots, see [[Several conversations]]), like the cores
+Since 1.0.0 each loaded model has a box in its own colour, with its context, its name for apps and the cards it runs on. **Two cards that serve it together are drawn
+linked.** Copies of a model on several cards have a box each.
+
+A box has one tile for each conversation it can serve (its slots, see [[Several conversations]]), like the cores
 of a processor. The box has the same size with one to four of them. A tile shows:
 
 - the writing and the reading speed. What the slot does not do now is dimmed: that is the speed it had last;
@@ -29,53 +33,56 @@ of a processor. The box has the same size with one to four of them. A tile shows
 - a bar: how full the context is, or how far the prompt is read, with the time it still needs;
 - the conversation, and how many tokens this answer has so far.
 
-Above the tiles stand the speeds of the whole card and, with several slots, the `balance` and `prompt_order` in use. The count at the top
+Above the tiles stand the speeds of all its conversations together. The count at the top
 of the page is of conversations, not cards. A card that Project Neo does not use shows its load, power, memory and clock instead.
 With many cards the tiles are narrower and leave out what does not fit; the pop-up has it all.
 
-### Load the model here
+### Load a model
 
-A free P100 that the server does not use yet offers **"Load the model here"**. Since 0.6.1 the model loads there in about
-15 seconds while the other cards keep serving; nothing restarts.
+**"Load a model"** (since 1.0.0; a free card has the button too) opens a window with everything a load needs:
 
-### Unload the model
+- **the model.** Each says what it is, whether it is loaded, and what it would have to download;
+- **the cards.** With two or more, choose **Work together as one** (a line then links the two) or **A copy on each**. A card that does not fit the model, or that another program
+  uses, cannot be chosen and says why;
+- **the context, how many conversations at once, and the index precision.** What does not fit is grey and says what would.
 
-A loaded card has **"Unload the model"** in the same place (since 0.11.0; before, only its pop-up had it, as "Take the model off this
-card"). It asks on the card itself, with **Unload** and **Cancel** in place of the button. An answer being written is finished first.
-Then the card hands its conversations to the other cards, which continue them without reading them again.
+Below that stands what will happen: which cards, and what is unloaded first. The button then reads Load, Swap or Reload. Nothing else restarts: other models go on
+answering. "Change" on a model's box opens the same window for it.
 
-The last card can be unloaded only if the server was started with `load_at_start = off` or `idle_unload` is on; otherwise the button is there only with two
-cards or more. With no card left, requests get an error until the model is loaded again, and conversations are kept
-only if they are stored on the drive; the question says which. See [[Everyday use]].
+### Unload
 
-The **Cards** setting on the Advanced tab does the same, one card at a time, and `gpus` in `neo.conf` follows. See
-[[Several cards]].
+**"Unload"** on a model's box asks there, with **Unload** and **Cancel** in place of the button. An answer being written is finished first. If the model has copies on other
+cards, only this one goes and hands its conversations to the others, which continue them without reading them again; **"Unload all"** takes them all. Without a copy
+left, the model's conversations are kept only if they are stored on the drive; the question says which. See [[Everyday use]].
 
 ## Advanced
 
 The settings of `neo.conf`, each with an explanation. Some apply at once; a setting marked *restart* waits for **"Apply
 and restart"**. Which is which: [[Configuration]].
 
-**Context** offers the usual sizes, the most that fits with 2, 3 and 4 slots, and **custom**, a size of your own in K (since 0.11.0).
+Which model runs where, its context and its conversations at once are chosen on the Monitor since 1.0.0. **Names for apps** lists each model's name, which can be changed.
 
 Under "Conversations", since 0.10.0:
 
 | on the page | setting | applies |
 | --- | --- | --- |
-| At once on each card | `slots` | restart |
 | When one reads and others write | `balance` | at once |
 | When several prompts wait | `prompt_order` | at once |
 | Kept for apps to continue | `responses_mb` | at once |
 
-The two in the middle do nothing while a card serves one conversation at a time. See [[Several conversations]].
+The first two do nothing while a card serves one conversation at a time. See [[Several conversations]].
 
-More engine options (drafting, the loop guard, prompt reading, image limits, the model name apps see) are under **"More
+More engine options (drafting, the loop guard, prompt reading, image limits) are under **"More
 engine options"**. The server's log is at the bottom.
 
 **"Check for updates"** (since 0.8.0) asks GitHub for the latest release when you click it, and only then: it shows the
-installed version, the latest one and its release notes, and if it is newer, the command that updates (`./neo update`,
-which tests the new version on your card before it replaces anything). The page itself never updates, and Project Neo never
-looks by itself. Without a network, or when GitHub's limit of 60 questions an hour from your address is used up, it says so.
+installed version, the latest one and its release notes. Project Neo never looks by itself. Without a network, or when GitHub's limit of 60 questions an hour from your address
+is used up, it says so.
+
+**"Update"** (since 1.0.0) appears when there is a newer version. It does what `./neo update` does: the new version is downloaded while the server goes on, answers in progress are
+finished, the new version is tested on your card, and it replaces the old one only if that went well. The page shows each step and comes back by itself. If the test fails, or the
+new version does not start, the old one runs again and the page says why. **"Go back"** undoes the last update. A folder that is not a git clone, or that has changed files, cannot
+update itself; the page says so.
 
 ### Restarting
 

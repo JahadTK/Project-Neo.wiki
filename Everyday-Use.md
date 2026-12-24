@@ -7,8 +7,9 @@
 | `./neo start` | starts the server in the background and returns when it answers |
 | `./neo stop` | stops it; an answer in progress gets a few seconds to finish, and is then cut off |
 | `./neo restart` | both; it first checks that the settings can start (`--check`: only that) |
-| `./neo load [CARDS]` | loads the model in a running server, on the cards of the `gpus` setting or the ones given (`0,1`) |
-| `./neo unload` | takes the model off every card; the server goes on with none ([below](#a-server-with-no-model-loaded)) |
+| `./neo models` | the models: which are here, which are loaded and where, their names for apps ([[Models]]) |
+| `./neo load MODEL [CARDS]` | loads a model beside the others: `0`, `0,1` (a copy on each) or `0+1` (two cards as one). Without a model, what was loaded last |
+| `./neo unload [MODEL [CARDS]]` | takes a model off its cards, or one copy of it, or without a name every model; the server goes on ([below](#a-server-with-no-model-loaded)) |
 | `./neo status` | is it running, at which address, with which models; one line per card |
 | `./neo test` | a quick test of the running server, with a tool call |
 | `./neo bench` | a speed test of about four minutes that is the same for everybody, with a table to share |
@@ -19,9 +20,9 @@
 | `./neo doctor` | checks the computer and changes nothing (see [[Troubleshooting]]) |
 | `./neo config` | shows the settings; `./neo config context 768K` changes one |
 | `./neo setup` | asks the questions again, for example to change the cards or the models folder |
-| `./neo config variant swift` | the other model file (`ista` or `swift`); only its 15.5 GB are downloaded if it is not there |
+| `./neo get MODEL` | finds another model on this computer, or downloads it after asking: `ista`, `swift`, `iq2s`, `q4` |
 | `./neo config images on` | image input: finds or downloads the 0.9 GB image projector, after asking; `off` turns it off again (see [[Images]]) |
-| `./neo update` | gets the newest version (see [[Installation]]) |
+| `./neo update` | gets the newest version (see [[Installation]]); the web page can do it too |
 | `./neo service on\|off` | starts the server automatically with the computer (off by default) |
 | `http://127.0.0.1:8094/` | the web page: the server's own address in a browser (see [[Web page]]) |
 | `sudo ./neo hardware enable` | the web page's Hardware tab: power limits, clocks and fans (`disable`, `status`; off by default) |
@@ -30,24 +31,22 @@
 ## What `status` tells you
 
 ```
-Project Neo 0.11.0
+Project Neo 1.0.0
   address   http://127.0.0.1:8094/v1
-  state     ready, up 2 minutes, 0 working, 0 waiting
-  model     Qwen4-35B-A3B, GSQ-RCO (ISTA-DASLab) (variant ista)
-  models    /data/models; n-gram table in memory
-  context   65536 tokens, prompts read 2048 at a time
+  state     ready, up 12 min, 1 working, 0 waiting
+  ista      ready on card 0, context 128K, 2 at once, index 16 bits
+            Qwen4-35B-A3B, GSQ-RCO (ISTA-DASLab); apps call it qwen4-35b-a3b-iq3_xxs
+  q4        ready on cards 1+2 as one, context 64K, 1 at once, index 16 bits
+            Qwen4-35B-A3B, UD-Q4_K_XL (Unsloth); apps call it qwen4-35b-a3b-q4_k_xl
+  card 0    Tesla P100-PCIE-16GB, 141 of 16384 MiB free, ista
+  card 1    Tesla P100-PCIE-16GB, 1022 of 16384 MiB free, q4
+  card 2    Tesla P100-PCIE-16GB, 1022 of 16384 MiB free, q4
   images    on, PNG, JPEG and WebP
-  card 0    Tesla P100-PCIE-16GB, 436 MiB free, 12 requests
-  card 1    Tesla P100-PCIE-16GB, 436 MiB free, 9 requests, 1 conversations taken over, 0 handed on
-  together  2 cards, one port; 7 conversations known
-  process   12345, version 0.11.0
+  process   12345, version 1.0.0
 ```
 
-With one card the line reads `card` instead of `card N`, and there is no `together` line. The per-card counts are requests
-served and conversations taken over or handed on; see [[Several cards]].
-
-The `images` line says what the running server does; if `neo.conf` has changed since, it says so. With image input off
-it reads `off (./neo config images on: a 0.9 GB download)`.
+One entry for each model, with its cards, and one line for each card. The `images` line says what the running server does; if `neo.conf` has changed since, it says so.
+With image input off it reads `off (./neo config images on: a 0.9 GB download)`.
 
 If the code has changed since the server started, `status` says so and `./neo restart` picks it up.
 
@@ -88,26 +87,26 @@ Since 0.11.0 the server can start without the model and leave the cards free unt
 ./neo restart
 ```
 
-The server then listens on its address and serves the web page, with nothing on the cards. Load the model with `./neo load` or with
-"Load the model here" on the web page, and take it off with `./neo unload` or "Unload the model".
+The server then listens on its address and serves the web page, with nothing on the cards. Load a model with `./neo load` or "Load a model" on the web page, and take it off
+with `./neo unload` or "Unload".
 
 - **Nothing loads by itself**: not a request, not a health check, not a visit to the page. (Since 1.0.0 a request can, if you turn on
   `load_on_request`; see below.)
 - Until it is loaded, every request gets HTTP 503 with "No model is loaded" ([[API]]).
 - `./neo unload` finishes an answer in progress first. With storing on the drive on (`conversations_disk`), conversations of 2,048 tokens
   or more are stored and continue when the model is loaded again. Without it they are not kept, and are read again when they come back.
-- The card keeps about 300 MB for the server until the server itself stops; the rest is free for other programs.
-- With `load_at_start = on`, the default, the server keeps the model on at least one card; `./neo stop` frees them all. (Since 1.0.0
-  not when `idle_unload` is on.)
-- **Loaded by a request (1.0.0):** with `./neo config load_on_request first` a request loads the model when no card has it, and is answered
-  then (10 to 60 seconds later, more from a hard disk). `first` is the first P100 that no other program uses; a number, or `0,1`, is always that card. All
-  requests that come meanwhile wait for the same load; streams get a sign of life every 10 seconds, so apps do not give up. `/health`, `/v1/models`,
-  counting tokens, `./neo status` and the web page load nothing. If no card is free, or the load fails, the request gets the error with the reason.
-  **`./neo unload` pauses this** until `./neo load` (or Load on the page, or a restart of the server), because you wanted the card. With
+- An unloaded model's cards are free to the last MB, because its process ends. Only a card from which one copy of several was taken keeps about 300 MB until the
+  others go too.
+- Since 1.0.0 the last model can always be unloaded, also with `load_at_start = on`.
+- **Loaded by a request (1.0.0):** with `./neo config load_on_request last` a request for a model that is not loaded loads it, and is answered
+  then (10 to 60 seconds later, longer for `q4` and from a hard disk). `last` takes the cards the model had last, `first` the first free ones that fit. A request never takes
+  a card from another model or another program. All requests that come meanwhile wait for the same load; streams get a sign of life every 10 seconds, so apps do not give
+  up. `/health`, `/v1/models`, counting tokens, `./neo status` and the web page load nothing. If no card is free, or the load fails, the request gets the error with the reason.
+  **`./neo unload` pauses this for that model** until `./neo load` (or Load on the page, or a restart of the server), because you wanted the card. With
   `./neo config after_unload load` (After unloading by hand, on the page) the next request loads it again instead, as after `idle_unload`. Together with
-  `idle_unload` the model comes and goes as it is needed.
-- **Off the cards when idle (1.0.0):** with `./neo config idle_unload 30` the model is taken off every card after 30 minutes without a request.
-  Only requests for the model count, not `/health`, `/stats`, `/metrics` or the web page. A long answer is always finished first. `./neo status`,
+  `idle_unload` models come and go as they are needed.
+- **Off the cards when idle (1.0.0):** with `./neo config idle_unload 30` a model is taken off its cards after 30 minutes without a request;
+  each model counts for itself. Only requests for it count, not `/health`, `/stats`, `/metrics` or the web page. A long answer is always finished first. `./neo status`,
   the log and the page say that it went for being idle, and so does the error requests get from then on. Conversations are kept as with
   `./neo unload` (above). On the web page the setting applies at once; with `./neo config`, at the next start.
 
@@ -122,6 +121,7 @@ with `./neo restart`, or edit the file directly, or use the web page's Advanced 
 ./neo config reasoning low
 ./neo config slots 2             # two conversations at once on each card
 ./neo restart
+./neo config q4.context 256K     # for one model; it counts from its next ./neo load
 ```
 
 ## Stopping cleanly

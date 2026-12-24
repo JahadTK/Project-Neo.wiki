@@ -18,6 +18,8 @@ OpenAI and Anthropic APIs and, with several cards, decides which card serves eac
 - **Drafting** with the model's own MTP block and with n-gram lookup over the sequence so far. A drafted token is accepted
   only when it matches the model's own choice, so the output is a sample of the model itself; drafting changes speed, not
   what the model means.
+- **Two cards as one** (1.0.0): each card holds half of every expert, of the recurrent layers' heads and of the attention heads, and runs the same steps. Twice a layer the two add
+  their halves, a short window through mailboxes in each other's memory, a prompt's rows copied from card to card while both compute (`engine/src/duo.cu`).
 - **Several conversations on one card** (0.10.0, off by default) have their own state each and share the weights and the work
   buffers. Between two layers of a prompt part, and between two steps, the card can go to another conversation
   (`engine/src/gate.cpp`). Conversations that write at the same time run their windows of 2 to 8 tokens as one step of the model, up to
@@ -31,6 +33,8 @@ OpenAI and Anthropic APIs and, with several cards, decides which card serves eac
 
 - **The tokenizer and the chat template come from the GGUF itself**, so there is no separate tokenizer file to keep in
   step with the model.
+- **One process in front, and one for each loaded model** (1.0.0). `server/front.py` has the address, the web page and the settings, and no model; it passes each request on to the
+  process of the model it names (`server/worker.py`), byte for byte, which costs under a millisecond. `server/fleet.py` decides what goes where.
 - **One request at a time per card**, in the order they arrived, or up to four side by side ([[Several conversations]]). A client that disconnects gives up its place, also during
   a long prompt read.
 - **Long prompts** are read in chunks; a stream sends a comment every 10 seconds so clients do not time out.

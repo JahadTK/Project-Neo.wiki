@@ -43,7 +43,7 @@ needed.** If it is interrupted, run it again and it continues.
 
 ## The model files
 
-Setup offers two builds of Qwen4-35B-A3B, and a third, smaller one is there for `./neo config`. The first two are IQ3_XXS GGUFs quantized with GSQ-RCO, both run on the same
+Setup asks which model to start with; the others can be added at any time with `./neo get` and run beside it ([[Models]]). `ista` and `swift` are IQ3_XXS GGUFs quantized with GSQ-RCO, both run on the same
 engine at the same speed, and both use the same 41 GB n-gram table, byte for byte; only the 15.5 GB of weights differ.
 
 | choice | file | what it is |
@@ -51,14 +51,13 @@ engine at the same speed, and both use the same 41 GB n-gram table, byte for byt
 | `ista` (default) | [ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF) | the original model, quantized by ISTA-DASLab |
 | `swift` | [ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF) | UkisAI's fine-tune of it, trained to think for fewer tokens, quantized with ISTA's allocations |
 | `iq2s` (since 1.0.0) | ISTA's repository | the original in fewer bits (13.4 GB): smaller on the card and less accurate, see below |
+| `q4` (since 1.0.0) | [unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) | the original in more bits (UD-Q4_K_XL, 24.7 GB, with its own 11.5 GB n-gram table): the most accurate, for two 16 GB cards that work as one |
 
-All are Apache 2.0. `--variant ista|swift|iq2s` chooses without asking. To switch later, `./neo config variant swift` (or
-`ista`): the other file is used if it is already there, otherwise setup asks and downloads only its 15.5 GB into the
-model's folder; the table stays where it is. `./neo status` and `./neo doctor` say which one is configured. A
-conversation stored by one file is never continued by the other; after a switch it is read again. How the two compare
-on this engine: [[Performance]].
+All are Apache 2.0. `--variant ista|swift|iq2s|q4` chooses without asking. To add one later, `./neo get swift`: files that are already on the computer are used, otherwise
+it asks and downloads only what is missing. `./neo models` shows what is there. A conversation stored by one model is never continued by another. How they compare on this
+engine: [[Performance]].
 
-**IQ2_S.** `./neo config variant iq2s` runs `Qwen4-35B-A3B-GSQ-RCO-IQ2_S` (13.4 GB, ISTA-DASLab, the same repository and n-gram table).
+**IQ2_S.** `./neo load iq2s` runs `Qwen4-35B-A3B-GSQ-RCO-IQ2_S` (13.4 GB, ISTA-DASLab, the same repository and n-gram table).
 It takes 12.4 GB of the card instead of 14.5, so longer contexts fit (two conversations of 1M even with a 32-bit index, four of 1M
 with 16 bits). It is less accurate: perplexity 1.2% (code) and 1.4% (documentation) higher at 32K, 3% higher on documentation at 512.
 Six of its matrices are IQ1_S, which Neo loads as IQ1_M, value for value (checked against ggml's own code on all of them).
@@ -99,11 +98,12 @@ Every question has an option, so setup can run unattended:
 | option | |
 | --- | --- |
 | `--gpu N` | which card, by the number `nvidia-smi` shows |
-| `--multi-gpu N,N,...` | several cards on one port |
-| `--variant ista\|swift\|iq2s` | which model file (default `ista`) |
+| `--multi-gpu N,N,...` | a copy on each of several cards, on one port; `0+1`: two cards that work as one |
+| `--variant ista\|swift\|iq2s\|q4` | the first model (default `ista`) |
 | `--models DIR` | where the models are, or where to download them |
 | `--ngram DIR` | keep the 41 GB n-gram table in another folder or on another drive |
 | `--ngram-in auto\|ram\|drive` | keep the table in memory, or read it from the drive |
+| `--ngram-table full\|small` | the full n-gram table (41 GB) or the small one (21.8 GB) |
 | `--context 64K..1M` | context size |
 | `--slots 1..4` | conversations at once on each card (default 1; setup does not ask). See [[Several conversations]] |
 | `--port PORT` | the port the server listens on |
@@ -139,10 +139,21 @@ The models go wherever you chose, by default a folder you pick during setup.
 ```
 
 shows what is new and asks. The new version is downloaded, checked and **tested on your card before anything is
-replaced**; if it fails, the installed version stays and is started again. Models and settings are kept (a setup from
-before 0.5.1 keeps the ISTA file, and `./neo config variant swift` switches afterwards if you want to). A conversation
-stored by one model file is never continued by the other: its stored state is tied to the file, so after a switch it is
-read again. `./neo update --rollback` goes back to the version before. Project Neo never looks for updates by itself.
+replaced**; if it fails, the installed version stays and is started again. Models and settings are kept. The [[Web page]] can update too (since 1.0.0). `./neo update --rollback` goes back to the version before. Project Neo never looks for updates by itself.
+
+**To 1.0.0:**
+
+- Your settings are carried over. The model you had keeps its cards, context and, if you had set one, its `alias`. The old `neo.conf` is kept, and
+  `./neo update --rollback` puts it back.
+- **Without an `alias` of your own, apps see a new name**: `qwen4-35b-a3b-iq3_xxs` (or your model file's, [[Models]]) instead of `qwen4-35b-a3b`. The old name goes on working, because
+  a name Neo does not know goes to the model that was loaded first.
+- **`./neo load` takes the model's name first**: `./neo load ista 0,1`. `./neo config variant`, `gpus` and `alias` are gone and say what to type instead.
+- Conversations stored on the drive are read again once.
+- An app that sends a setting Neo does not support now gets an error with the setting's name, where it got an answer without it before ([[API]]).
+- With the Hardware tab in use, run `sudo ./neo hardware enable` once: the helper is a copy that the update does not replace.
+- A server without an API key that is opened under a domain name of its own needs one more setting: [Security](Configuration#security).
+
+**To 0.11.1:** nothing to do. Images are encoded on the card now ([[Images]]). Stored conversations are continued.
 
 **To 0.11.0:** nothing to do. Conversations stored by 0.10.0 to 0.10.2 are continued.
 

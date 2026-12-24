@@ -13,6 +13,7 @@
 
 - [[API]]
 - [[Setting up tools]]
+- [[Models]]
 - [[Web page]]
 - [[Images]]
 - [[Several conversations]]

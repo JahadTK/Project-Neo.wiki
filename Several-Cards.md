@@ -1,24 +1,24 @@
 # Several cards
 
 ```bash
-./neo setup --multi-gpu 0,1,2      # or later: ./neo config gpus 0,1,2 && ./neo restart
+./neo load ista 0,1,2              # or in setup: ./neo setup --multi-gpu 0,1,2
 ```
 
-Each card keeps a **complete copy of the model**, so a request never spans cards: it decodes at the single-card speed, and
+This page is about **copies** of a model. Two cards can also work as one (`0+1`), and different models can run on different cards: [[Models]].
+
+With copies, each card keeps a **complete copy of the model**, so a request never spans cards: it decodes at the single-card speed, and
 the cards' decode rates add up. There is no limit in the server; use as many cards as the computer has.
 
 ## Adding and taking off cards while it runs
 
-Since 0.6.1 cards are added and taken off **while the server runs**, from the [[Web page]]:
+Copies are added and taken off **while the server runs**:
 
-- **"Load the model here"** on a free P100: the model loads there in about 15 seconds while the other cards keep writing at
+- `./neo load ista 2`, or "Load a model" on the [[Web page]]: the model loads there in about 15 seconds while the other cards keep writing at
   full speed (measured with 0.6.1: 92 tokens/s on the card already serving, against 91 alone);
-- **"Unload the model"** on a loaded card: the card finishes the answer it is writing, then hands its
-  conversations to the others, which continue them without reading them again;
-- the **Cards** setting on the Advanced tab does either.
+- `./neo unload ista 2`, or "Unload" on that card's box: the card finishes the answer it is writing, then hands its
+  conversations to the others, which continue them without reading them again.
 
-The last card is taken off only on a server started with `load_at_start = off`, or with `idle_unload` on (0.11.0, 1.0.0, [[Everyday use]]). `gpus` in `neo.conf` follows the change. Since 0.6.1 the server always runs as the
-several-card server, also on one card, with the cards numbered as `nvidia-smi` numbers them.
+The cards are numbered as `nvidia-smi` numbers them.
 
 ## What it gives you
 

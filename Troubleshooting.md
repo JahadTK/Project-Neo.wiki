@@ -15,15 +15,18 @@ It reports the system, the cards, the driver, the models and the engine, and mar
 
 | message | what it means |
 | --- | --- |
-| *Card N has X MiB free; a 64K context needs about 15500* | another program holds the card. Project Neo never stops programs it did not start. Close it, or choose another card with `./neo config gpus`. |
-| *No model is loaded: load it on the web page or with ./neo load* | an answer to a request: the server runs with `load_at_start = off`, or the model was taken off for being idle (`idle_unload`; the message says so), and no card has the model. `./neo load`. |
+| *Card N has X MiB free; a 64K context needs about 15500* | another program holds the card. Project Neo never stops programs it did not start. Close it, or load the model on another card (`./neo load ista 1`). |
+| *No model is loaded: load it on the web page or with ./neo load* | an answer to a request: no model is on a card, because the server runs with `load_at_start = off`, or the models were taken off for being idle (`idle_unload`; the message says so). `./neo load`. |
+| *... is not loaded: load it on the web page or with ./neo load ...* | the request names a model that is on this computer but on no card. Load it, let requests load it (`./neo config load_on_request last`), or name a loaded one ([[Models]]). |
+| *Before that, ... is unloaded from card ...* | another model is in the way. `./neo load ... --switch` unloads it first. |
+| *Cards are chosen when a model is loaded* / *Models are not a setting any more* | a command from before 1.0; the line below the message is what to type now. |
 | *Not restarted, because the new settings cannot start* | the web page checked the new settings first; the running server was left alone. The message says which setting. |
 | *Port 8094 is already used by ...* | another program took the port. `./neo config port 8095`. |
 | *The engine that belongs to this version is missing* | the code changed without a matching engine. `./neo setup` fetches the right one. |
 | *The Python packages for this version are missing* | same: `./neo setup`. |
 | *Missing or incomplete: the model* | a model file is absent or truncated. Connect the drive, or `./neo setup`. |
-| *Card N is not there* / *is a ..., not a Tesla P100* | the `gpus` setting names a card that is not a usable P100. |
-| *this model file uses the tensor type ...* | Neo does not read that type; the message names it and the tensor. `./neo config variant` lists the files Neo runs. |
+| *Card N is not there* / *is a ..., not a Tesla P100* | the command names a card that is not a usable P100. |
+| *this model file uses the tensor type ...* | Neo does not read that type; the message names it and the tensor. `./neo models` lists the files Neo runs. |
 | *A 12 GB card holds only a part of the model's experts ...* | the rest stay in 12.6 GB of system memory, and that much is not free. See [[12 GB cards]]. |
 | *cannot listen on ...: Address already in use* | the port is taken; see above. |
 | *N conversations at once on a card do not fit with a context of ...K each* | each slot has the whole context. Choose fewer slots or a shorter context; the message says what fits. See [[Several conversations]]. |
