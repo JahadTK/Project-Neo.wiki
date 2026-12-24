@@ -1,22 +1,25 @@
 # Long conversations
 
 ```bash
-./neo config context 768K            # or 1M
-./neo restart
+./neo load ista 0 --context 768K --switch   # or 1M, for this model
+./neo config context 768K                   # for every model from its next load on
 ```
 
 The context can be **64K, 128K, 256K, 512K, 768K or 1M** (1,048,576 tokens, the model's own limit; since 0.8.0). The newest part of the conversation is on the card; older parts are in
 the computer's memory and are read from there as they are needed. Short prompts are as fast as with 64K.
 
-With the context really full, in tokens per second, measured once each with 0.4.0 while other jobs were running. 0.7.0 made
-writing faster and 0.9.0 reading; this was not measured again:
+Tokens per second with that much in the conversation, reading the next part / writing the answer (1.0.0, a 1M context, one run):
 
-| tokens already in the conversation | reading | writing |
-| --- | ---: | ---: |
-| 131K | 878 | 89 - 109 |
-| 262K | 828 | 87 - 90 |
-| 512K | 781 | 74 - 84 |
-| 760K | 734 | 70 - 73 |
+| tokens in the conversation | 32K | 128K | 256K | 512K | 900K |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Q4_K_XL, two cards | 2,201 / 149 | 2,053 / 135 | 1,774 / 118 | 1,441 / 100 | 1,107 / 84 |
+| IQ3_XXS, two cards | 1,963 / 129 | 1,883 / 117 | 1,741 / 106 | 1,571 / 92 | 1,346 / 80 |
+| IQ2_S, two cards | 1,995 / 133 | 1,930 / 118 | 1,781 / 103 | 1,603 / 93 | 1,379 / 75 |
+| IQ3_XXS, one card | 1,107 / 106 | 1,067 / 94 | 976 / 87 | 852 / 76 | 701 / 67 |
+| IQ2_S, one card | 1,111 / 107 | 1,071 / 94 | 993 / 90 | 872 / 79 | 720 / 67 |
+| Q4_K_XL, one card | 566 / 64 | 558 / 60 | 534 / 60 | 495 / 56 | 441 / 49 |
+
+![One conversation, up to 900K tokens](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/wiki/neo-context.png)
 
 Only what is new is read, so the wait for an answer depends on the new message, not on the conversation (also with 0.4.0; since
 0.9.0 the waits are shorter):
@@ -29,14 +32,10 @@ Only what is new is read, so the wait for an answer depends on the new message, 
 Reading 760K tokens at once took 17 minutes with 0.4.0. Codes hidden at four depths of a prompt of about 750K tokens were found 4 out
 of 4 times.
 
-**1M.** With a 1M context the card reads prompts 512 tokens at a time instead of 2,048 (the larger chunks do not fit next
-to the index of a 1M context), and keeps 7.7K tokens of each layer when the context is full. With 0.9.0 a prompt of 992,966
-tokens was read in 31 to 34 minutes (488 to 529 tokens a second, on three cards at the same time), and codes hidden at
-four depths of it (2, 33, 66 and 97%) were found 4 out of 4 times: when it was read, when it came back from memory after
-other conversations, and after a restart, when it came back from the drive (14 GB on a SATA SSD) in 34 to 37
-seconds. **0.8.0 as released does not start with a 1M context** (it lacks about a megabyte of VRAM); there,
-`./neo config context 1047552` starts. A full 1M conversation takes about 16 GB of system memory besides the n-gram table (14 GB of it the
-conversation itself), so about 58 GB with the table in memory.
+**1M.** With a 1M context one card reads prompts 2,048 tokens at a time as with shorter ones (since 1.0.0; 512 before), and keeps 104K tokens of each layer, 42K when the context is
+full. With 0.9.0, codes hidden at four depths of a prompt of 992,966 tokens (2, 33, 66 and 97%) were found 4 out of 4 times: when it was read, when it came back from memory after
+other conversations, and after a restart, when it came back from the drive (14 GB on a SATA SSD) in 34 to 37 seconds. Two linked cards with Q4_K_XL found 4 of 4 up to 814K tokens.
+A full 1M conversation takes about 16 GB of system memory besides the n-gram table (14 GB of it the conversation itself), so about 58 GB with the table in memory.
 
 ## Setting conversations aside
 

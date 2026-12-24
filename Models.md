@@ -46,9 +46,18 @@ conversations at once ([[Several cards]]).
 - Answers can differ by a word from one card's, as they do between any two ways to order the same sums ([[Numerics]]).
 - A model's cards are all single or all pairs.
 
-How much faster it is: [[Performance]].
+One conversation, tokens per second (more: [[Performance]]):
 
-**`q4` on one 16 GB card** works too. A part of its experts then stays in 23 GB of system memory, and it runs at under half the speed. A 12 GB card is too
+| one conversation | fresh text | code / doc edits | reading 39K tokens | writing after it |
+| --- | ---: | ---: | ---: | ---: |
+| Q4_K_XL, two cards | 167.6 | 349 / 375 | 2,239 | 135.8 |
+| IQ3_XXS, two cards | 144.7 | 266 / 285 | 1,992 | 120.1 |
+| IQ2_S, two cards | 145.2 | 266 / 286 | 1,978 | 120.1 |
+| IQ3_XXS, one card | 115.3 | 197 / 207 | 1,097 | 91.8 |
+| IQ2_S, one card | 116.6 | 196 / 207 | 1,108 | 106.4 |
+| Q4_K_XL, one card | 73.2 | 110 / 115 | 569 | 60.2 |
+
+**`q4` on one 16 GB card** works too. A part of its experts then stays in 23 GB of system memory, and it writes at under half and reads at a quarter of the speed of two cards. A 12 GB card is too
 small for it.
 
 ## Names and what apps see

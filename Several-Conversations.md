@@ -4,11 +4,11 @@ Since 0.10.0 a card can serve several conversations side by side instead of one 
 with `slots` at 1, a card serves one request at a time and the others wait, as before.
 
 ```bash
-./neo config slots 2                 # 1 to 4, for each card
-./neo restart
+./neo load ista 0 --slots 2 --switch   # 1 to 4, for this model
+./neo config slots 2                   # for every model from its next load on
 ```
 
-Or on the [[Web page]]: Advanced, "At once on each card", then "Apply and restart". `./neo setup --slots 2` does it for a script.
+Or on the [[Web page]]: "Load a model" or "Change", "Conversations at once". `./neo setup --slots 2` does it for a script.
 
 ## When to use it, and when not
 
@@ -25,28 +25,35 @@ answered while a long answer is written or a long prompt is read, and the card w
 
 ## What to expect
 
-The figures under "Everyone writes" are from one P100 with 0.11.0, the others on this page from 0.10.0 or its development builds, in tokens per second unless the table says seconds or ms. What each test did is said with its table.
+The speeds are from 1.0.0, the waiting times from 0.10.0 or its development builds, in tokens per second unless the table says seconds or ms. What each test did is said with its table.
 
 ### Everyone writes
 
-One to four conversations, greedy, 64K context, each past its prompt; measured while all of them write:
+One to four conversations, greedy, 128K context, each past its prompt; measured while all of them write. All together, with short prompts / at 13K to 17K tokens of context:
 
-| conversations writing | 1 | 2 | 3 | 4 |
+| conversations writing at once | 1 | 2 | 3 | 4 |
 | --- | ---: | ---: | ---: | ---: |
-| all together, short prompts | 135 | 144 | 156 | 155 |
-| all together, at 12K to 16K tokens of context | 121 | 129 | 139 | 135 |
-| work done, one alone = 1 (short / longer context) | 1 | 1.21 / 1.18 | 1.25 / 1.22 | 1.30 / 1.30 |
-| longest pause between two pieces of text, short prompts (milliseconds) | 35 ms | 55 ms | 82 ms | 95 ms |
+| Q4_K_XL, two cards | 187 / 175 | 203 / 183 | 229 / 202 | 229 / 195 |
+| IQ3_XXS, two cards | 168 / 154 | 181 / 164 | 200 / 184 | 201 / 178 |
+| IQ2_S, two cards | 174 / 150 | 183 / 163 | 202 / 183 | 202 / 183 |
+| IQ3_XXS, one card | 142 / 127 | 150 / 134 | 161 / 143 | 159 / 138 |
+| IQ2_S, one card | 141 / 125 | 148 / 133 | 160 / 142 | 159 / 141 |
+| Q4_K_XL, one card | 81 / 76 | 77 / 73 | 79 / 75 | 77 / 75 |
+
+| IQ3_XXS on one card | 1 | 2 | 3 | 4 |
+| --- | ---: | ---: | ---: | ---: |
+| work done, one alone = 1 (short / longer context) | 1 | 1.20 / 1.18 | 1.23 / 1.23 | 1.28 / 1.31 |
+| longest pause between two pieces of text, short prompts | 35 ms | 59 ms | 75 ms | 96 ms |
+| **Q4_K_XL on two cards**: work done | 1 | 1.26 / 1.22 | 1.35 / 1.32 | 1.44 / 1.44 |
 
 ![One to four conversations writing at once](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/wiki/neo-slots-writing.png)
 
-The conversations share the steps of the model, so the card does more work than for one: about 20% more with two, 25% with
-three and 30% with four. That compares each conversation with its own speed alone, on the same text.
+The conversations share the steps of the model, so the cards do more work than for one. "Work done" compares each conversation with its own speed alone, on the same text.
 
 **The sums grow by less, and can even stand still.** They also depend on what is written: of the four texts here two are code, which
-drafts well (133 to 136 tokens/s alone), and two are prose (98 to 100). The first is code, so the second brings the average down
+drafts well, and two are prose. The first is code, so the second brings the average down
 while the card does more. In `bench/slots.py`, whose sum runs from the first request to the end of the last answer, two conversations
-write 129 tokens/s together and the first of them alone 134. Yet both answers are there after 6.2 seconds, against about 7 (calculated) one after
+write 129 tokens/s together and the first of them alone 134 (0.11.0). Yet both answers are there after 6.2 seconds, against about 7 (calculated) one after
 the other; four after 10.9 seconds instead of about 14.
 
 **The shares are not equal.** Everyone gets the same number of steps, not the same number of tokens, so a conversation whose
@@ -56,30 +63,32 @@ alone; with three each had 34 to 45%, with four 28 to 37%.
 ### One reads a long prompt while others write
 
 A long prompt no longer stops the answers being written. It is read in the same 2,048-token parts as always, and between
-the model's 40 layers the writing conversations get their steps. A fresh prompt of 60K tokens, next to one conversation that
-writes at about 18K tokens of context; 80K context, two slots:
+the model's 40 layers the writing conversations get their steps. A fresh prompt of 50K tokens, next to one conversation that
+writes at about 14K tokens of context; 128K context, two slots; read + written, for each `balance`:
 
-| `balance` | reading | writing |
-| --- | ---: | ---: |
-| `writing` | 426 | 76 |
-| `balanced` (default) | 656 | 47 |
-| `reading` | 865 | 20 |
-| each of them alone | 1,041 | about 107 |
-
-The split is the same with three and four conversations. Prompts of 60K tokens and writers at about 16K, 80K context, four slots;
-reading / writing, all together:
-
-| reading + writing | `writing` | `balanced` | `reading` |
+| reading + writing, tokens per second | `writing` | `balanced` | `reading` |
 | --- | ---: | ---: | ---: |
-| 1 + 2 | 431 / 67 | 667 / 45 | 874 / 20 |
-| 2 + 1 | 426 / 67 | 667 / 41 | 876 / 18 |
-| 1 + 3 | 430 / 77 | 661 / 48 | 867 / 21 |
-| 2 + 2 | 432 / 67 | 672 / 44 | 877 / 20 |
-| 3 + 1 | 427 / 66 | 665 / 42 | 877 / 18 |
+| Q4_K_XL, two cards | 854 + 117 | 1,346 + 72 | 1,753 + 31 |
+| IQ3_XXS, two cards | 796 + 101 | 1,228 + 62 | 1,648 + 25 |
+| IQ2_S, two cards | 796 + 99 | 1,215 + 62 | 1,632 + 26 |
+| IQ3_XXS, one card | 451 + 81 | 693 + 50 | 917 + 22 |
+| IQ2_S, one card | 455 + 80 | 705 + 49 | 922 + 21 |
+| Q4_K_XL, one card | 232 + 45 | 359 + 26 | 475 + 9 |
 
-Four prompts with nobody writing are read at 1,052 together.
+The split is the same with three and four conversations. Four slots, all together:
 
-![Reading and writing at the same time, for each balance](https://raw.githubusercontent.com/JahadTK/Project-Neo/v0.10.1/docs/images/wiki/neo-slots-balance.png)
+| prompts read + answers written | `writing` | `balanced` | `reading` |
+| --- | ---: | ---: | ---: |
+| Q4_K_XL, two cards: 1 + 3 | 862 + 120 | 1,328 + 75 | 1,754 + 33 |
+| Q4_K_XL, two cards: 2 + 2 | 871 + 101 | 1,337 + 68 | 1,765 + 30 |
+| Q4_K_XL, two cards: 3 + 1 | 869 + 112 | 1,347 + 70 | 1,787 + 29 |
+| IQ3_XXS, one card: 1 + 3 | 455 + 88 | 694 + 54 | 913 + 23 |
+| IQ3_XXS, one card: 2 + 2 | 451 + 79 | 699 + 51 | 916 + 22 |
+| IQ3_XXS, one card: 3 + 1 | 446 + 80 | 693 + 50 | 915 + 22 |
+
+Several prompts with nobody writing are read as fast together as one alone.
+
+![Reading and writing at the same time, for each balance](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/wiki/neo-slots-balance.png)
 
 At `balanced`, a writer waits about 70 ms at most between two pieces of text while a part is read, and 150 to 240 ms once
 for each part, where one ends and the next begins.
