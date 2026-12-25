@@ -42,6 +42,9 @@ conversations at once ([[Several cards]]).
 
 - Any model can run on two linked cards. `q4` is made for it, because one card cannot hold it.
 - Everything works as on one card: up to four conversations, contexts to 1M, conversations that are set aside or stored, images.
+- **The cards write into each other's memory, if the computer lets them.** Where it does not, they exchange everything through system memory, which is slower; the log then says "cannot write into each other's memory" (since 1.1.0; 1.0.0 loaded
+  forever). The usual reason is the IOMMU, which many AMD boards have on. `sudo dmesg | grep IO_PAGE_FAULT` shows it. Add `iommu=pt` to the kernel's command line (Debian and Ubuntu: `GRUB_CMDLINE_LINUX_DEFAULT` in
+  `/etc/default/grub`, then `sudo update-grub` and a restart), or switch the IOMMU off in the BIOS if you do not hand devices to virtual machines.
 - Both cards need 16 GB. They do not need to sit next to each other, and one may be on a x8 slot.
 - Answers can differ by a word from one card's, as they do between any two ways to order the same sums ([[Numerics]]).
 - A model's cards are all single or all pairs.

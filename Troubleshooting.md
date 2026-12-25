@@ -21,6 +21,8 @@ It reports the system, the cards, the driver, the models and the engine, and mar
 | *Before that, ... is unloaded from card ...* | another model is in the way. `./neo load ... --switch` unloads it first. |
 | *Cards are chosen when a model is loaded* / *Models are not a setting any more* | a command from before 1.0; the line below the message is what to type now. |
 | *Not restarted, because the new settings cannot start* | the web page checked the new settings first; the running server was left alone. The message says which setting. |
+| *cannot write into each other's memory* (in the log) | two linked cards exchange data through system memory, which is slower. Usually the IOMMU is on: [[Models]]. With 1.0.0 the load never ends instead: update. |
+| *the card sees pinned memory at another address* | 1.0.0 beside a much older NVIDIA card: update to 1.1.0. |
 | *Port 8094 is already used by ...* | another program took the port. `./neo config port 8095`. |
 | *The engine that belongs to this version is missing* | the code changed without a matching engine. `./neo setup` fetches the right one. |
 | *The Python packages for this version are missing* | same: `./neo setup`. |
