@@ -32,6 +32,7 @@
 | logprobs, metrics, the web page's figures | `server/tests/test_logprobs.py`, `server/tests/test_metrics.py`, `server/tests/test_monitor.py` |
 | images on a card next to other conversations | `server/tests/test_images_live.py` against a running server; `test_vision_gpu` in `engine/tests/` (card against processor) |
 | several models: loading, unloading, passing requests on | `server/tests/test_fleet.py`, `server/tests/test_front.py` (no card, no model) |
+| the list of conversations, deleting chosen ones | `server/tests/test_conversations_live.py` against a running server |
 | who may ask what | `server/tests/test_security.py` |
 | images, several cards | `server/tests/test_images.py`, `server/tests/test_pool.py` |
 | the chat template | `python3 server/tests/test_render.py MODEL.gguf` |

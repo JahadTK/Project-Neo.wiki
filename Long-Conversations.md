@@ -63,7 +63,7 @@ same long document) continues from the last state snapshot before the point wher
 ./neo config conversations_disk 50
 ```
 
-**Deleting them (1.0.0).** `./neo forget`, or "Delete conversations…" on the web page (Advanced, Conversations), deletes every conversation that no request is
+**Deleting them.** The [[Web page]] has a list to choose from (1.1.0). `./neo forget`, or "Delete conversations…" on the web page (Advanced, Conversations), deletes every conversation that no request is
 using: in memory, on the cards and on the drive, also those of another model file or setting, and the responses kept for
 `previous_response_id`. It says how many there are and asks first. The server may run, with or without a model, or be stopped. `./neo config
 conversations_days 30` deletes by itself what was not used for 30 days; it looks a minute after the start and then every hour. Only files with

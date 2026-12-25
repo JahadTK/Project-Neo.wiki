@@ -141,6 +141,8 @@ The models go wherever you chose, by default a folder you pick during setup.
 shows what is new and asks. The new version is downloaded, checked and **tested on your card before anything is
 replaced**; if it fails, the installed version stays and is started again. Models and settings are kept. The [[Web page]] can update too (since 1.0.0). `./neo update --rollback` goes back to the version before. Project Neo never looks for updates by itself.
 
+**To 1.1.0:** nothing to do. Conversations stored by 1.0.0 are continued.
+
 **To 1.0.0:**
 
 - Your settings are carried over. The model you had keeps its cards, context and, if you had set one, its `alias`. The old `neo.conf` is kept, and

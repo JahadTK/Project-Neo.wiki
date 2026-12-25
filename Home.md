@@ -5,6 +5,8 @@ from scratch for `sm_60` and for this model's GGUF; it does not link ggml or lla
 quantized block layouts). The model sits in VRAM, on one card or split over two; what does not fit there comes from system memory as it is needed. It serves
 OpenAI and Anthropic API requests with tool calls for agents.
 
+**New in 1.1.0:** a list of the conversations on the [[Web page]], to delete some or all of them.
+
 **New in 1.0.0:** any model on any card, or on two cards that work as one, side by side at one address ([[Models]]); a larger, more accurate model
 for two cards; the 12 GB P100 ([[12 GB cards]]); 1M contexts for two conversations at once ([[Several conversations]]); models that come with a request and go when
 idle ([[Everyday use]]); and updates from the [[Web page]]. Before you update: [Updating](Installation#updating).
@@ -102,5 +104,5 @@ and the place to start.
 
 ## Version
 
-This wiki describes **1.0.0**. Each release has its own notes on the
+This wiki describes **1.1.0**. Each release has its own notes on the
 [releases page](https://github.com/JahadTK/Project-Neo/releases); the changelog is in the repository.

@@ -10,7 +10,7 @@ It has three tabs: **Monitor**, **Advanced** and **Hardware**.
 
 ## Monitor
 
-- what is written now and how fast prompts were read over the last minute, all cards, models and conversations together, each with the highest value so far (since
+- what is written and read now, all cards, models and conversations together, or the last total there was, dimmed, when nothing runs (since 1.1.0); each with the highest value so far (since
   1.0.0, kept across restarts); drafting, and parked conversations;
 - the processor, memory, the drives (how full the space for stored conversations is, and their activity) and power (cards
   and processor, and tokens per watt-hour);
@@ -36,6 +36,16 @@ of a processor. The box has the same size with one to four of them. A tile shows
 Above the tiles stand the speeds of all its conversations together. The count at the top
 of the page is of conversations, not cards. A card that Project Neo does not use shows its load, power, memory and clock instead.
 With many cards the tiles are narrower and leave out what does not fit; the pop-up has it all.
+
+### Conversations
+
+Since 1.1.0. Click **Parked**, or **"Conversations"** at "Queue and parked": every conversation that no request is using, of all models, also of those that are not loaded. Each row has its
+name (the one on the tiles and in the recent requests), the model, whether it is on a card, in memory or on the drive, its tokens, its size and when it was last used.
+
+- **"Delete chosen"** deletes the ones you tick, **"Delete all unused"** all of them (as `./neo forget`). Both ask first.
+- One in use is not in the list and never deleted, nor is one that has gone on since the list was made.
+- Your apps keep their own chats: a deleted conversation that goes on is read again from its start.
+- The text of a conversation is not shown.
 
 ### Load a model
 
