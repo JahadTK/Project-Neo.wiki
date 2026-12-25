@@ -42,7 +42,8 @@ With many cards the tiles are narrower and leave out what does not fit; the pop-
 Since 1.1.0. Click **Parked**, or **"Conversations"** at "Queue and parked": every conversation that no request is using, of all models, also of those that are not loaded. Each row has its
 name (the one on the tiles and in the recent requests), the model, whether it is on a card, in memory or on the drive, its tokens, its size and when it was last used.
 
-- **"Delete chosen"** deletes the ones you tick, **"Delete all unused"** all of them (as `./neo forget`). Both ask first.
+- **"Delete chosen"** deletes the ones you tick, **"Delete unused"** those that nobody went on with for the time set at Advanced, Conversations
+  (`conversations_unused`; 0, the default: all of them, as `./neo forget`). Both ask first.
 - One in use is not in the list and never deleted, nor is one that has gone on since the list was made.
 - Your apps keep their own chats: a deleted conversation that goes on is read again from its start.
 - The text of a conversation is not shown.

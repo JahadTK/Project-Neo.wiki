@@ -17,7 +17,8 @@ Since 1.0.0 which models are loaded, and on which cards, is not a setting: `./ne
 | `ngram_table` | `full` | (1.0.0) which n-gram table for `ista`, `swift` and `iq2s`: `full` (41 GB, as released) or `small` (21.8 GB, rounded to 8 bits); found or downloaded when changed. `q4` always uses its own; see [[Memory and the n-gram table]] |
 | `images` | `off` | image input: `on` (PNG, JPEG and WebP in chat messages; the 0.9 GB image projector) or `off`. Text answers are the same either way; see [[Images]] |
 | `projector_file` | *(empty)* | the image projector's file, if it is not next to one of the models |
-| `conversations_days` | `0` | (1.0.0) delete conversations not used for so many days, in memory and on the drive; `0`: never. See [[Long conversations]] |
+| `conversations_days` | `0` | (1.0.0) delete conversations by themselves when not used for so long, in memory and on the drive: `30` (days) or, since 1.1.0, `2 weeks`, `12 hours`, `45 minutes`; `0`: never. See [[Long conversations]] |
+| `conversations_unused` | `0` | (1.1.0) what the web page's "Delete unused" buttons take: conversations not used for so long, written the same way; `0`: every one that no request is using |
 | `idle_unload` | `0` | (1.0.0) minutes without a request (1 to 10080) after which a model is taken off its cards; `0`: never. Each model counts for itself. See [[Everyday use]] |
 | `load_on_request` | `off` | (1.0.0) a request for a model that is not loaded: `off`, it gets an error; `last`, it loads the model on the cards it had last; `first`, on the first free ones that fit. Never on a card another model or program uses. See [[Everyday use]] |
 | `after_unload` | `wait` | (1.0.0) with `load_on_request` on, after an unload by hand: `wait`, requests load nothing until `./neo load`; `load`, the next request loads it again |
@@ -72,7 +73,7 @@ Drafting, the loop guard, prompt reading, images and the server. On the web page
 ### Which apply without a restart
 
 On the web page these apply at once: `reasoning`, `api_key`, `loop_guard`, `loop_escalate`, `image_fetch`, `image_max_mb`, `image_encoder`, `balance`, `prompt_order`,
-`responses_mb`, `idle_unload`, `load_on_request`, `after_unload` and `conversations_days`. `load_at_start` is saved at once and read at the next start. A context, a
+`responses_mb`, `idle_unload`, `load_on_request`, `after_unload`, `conversations_days` and `conversations_unused`. `load_at_start` is saved at once and read at the next start. A context, a
 number of conversations and an index precision are chosen when a model is loaded, and need no restart of the server. Every other setting waits for "Apply and restart".
 Changed with `./neo config` or in the file, the server's settings wait for `./neo restart`, and a model's own for the next `./neo load`. See [[Web page]] for what the
 page asks before it restarts.
