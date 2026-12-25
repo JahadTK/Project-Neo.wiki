@@ -142,9 +142,11 @@ conversation:
 | Conversations at once | 32 bits | 16 bits | 8 bits |
 | ---: | ---: | ---: | ---: |
 | 1 | 1M | 1M | 1M |
-| 2 | 467K | 925K | 1M |
-| 3 | 283K | 549K | 1,017K |
+| 2 | 467K | 903K | 1M |
+| 3 | 283K | 549K | 991K |
 | 4 | 187K | 361K | 669K |
+
+(1.0.0 and 1.1.0 offered 925K for two at 16 bits and 1,017K for three at 8 bits, which did not load.)
 
 - **`auto`, the default**, takes 16 bits, or 8 where 16 do not fit on the cards (also when another program holds some of one). 16 bits recall as
   well as 32 and leave more of the card for reading: with three conversations of 256K, prompts are read at 1,060 instead of 750 tokens a second.
