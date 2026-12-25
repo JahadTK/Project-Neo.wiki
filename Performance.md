@@ -310,10 +310,10 @@ tokens/s on that fresh test: lower, because each round also waits for the prompt
 
 | conversation | moved between cards | read again |
 | --- | ---: | ---: |
-| 50,000 tokens | 7 ms | none (50,049 tokens reused) |
-| 250,000 tokens | 35 ms | none (250,049 tokens reused) |
+| 44,000 tokens | 7 ms | none |
+| 228,000 tokens | 34 ms | none |
 
-The move itself, from `/stats`, with a 768K context on two cards (0.5.0). ms: milliseconds, thousandths of a second.
+The move itself, from `/stats`, with a 768K context on two cards (1.0.0, `bench/handover.py`). ms: milliseconds, thousandths of a second.
 
 ## Against llama.cpp
 
@@ -371,25 +371,25 @@ The full-text figures for 0.7.0's drafting windows are on [[Numerics]].
 The two IQ3_XXS files (see [[Installation]]), on one card with the same settings. Thinking was measured on 54
 prompts with reasoning on (greedy, effort xhigh): the 24 reasoning prompts of `bench/hesitation_prompts.json` and 30
 original prompts with known answers (`bench/known_answers.json`), tokens counted with the model's tokenizer
-(`bench/variants.py`). Measured with 0.5.1.
+(`bench/variants.py`). Measured with 1.0.0.
 
 ![Swift against ISTA on one Tesla P100](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-swift.png)
 
 | | Swift | ISTA |
 | --- | ---: | ---: |
-| reasoning tokens per answer, mean / median | 795 / 192 | 851 / 236 |
-| reasoning tokens, the 24 open tasks | 1,579 | 1,731 |
-| reasoning tokens, the 30 known-answer tasks | 169 | 146 |
-| answer tokens after the reasoning, mean | 522 | 643 |
-| time to the whole answer, mean | 12.7 s | 14.4 s |
+| reasoning tokens per answer, mean / median | 712 / 192 | 1,014 / 244 |
+| reasoning tokens, the 24 open tasks | 1,453 | 2,108 |
+| reasoning tokens, the 30 known-answer tasks | 120 | 139 |
+| answer tokens after the reasoning, mean | 511 | 606 |
+| time to the whole answer, mean | 10.4 s | 13.4 s |
 | known answers right | 30 of 30 | 30 of 30 |
 | perplexity, ggml-cuda source / Vim's `version9.txt` | 2.1832 / 3.3216 | 2.2014 / 3.3893 |
-| decode rate, fresh text / a 2,048-token answer | 100.8 / 93.2 | 101.3 / 94.6 |
+| writing, fresh text / a code edit | 114.7 / 196.2 | 115.3 / 196.5 |
 
-Swift's makers report about half the thinking on their benchmarks. On these prompts Swift reasoned 7% less on average
-(shorter on 34 of 54; the per-prompt ratio has a median of 0.95), wrote shorter answers and was done 12% sooner, with every
-known answer right for both. On the easy known-answer prompts it reasoned a little more than ISTA. Its perplexity is
-slightly lower on both texts. The speed is the same within 1.5%, as it should be with the same engine.
+Swift's makers report about half the thinking on their benchmarks. On these prompts Swift reasoned 30% less on average
+(shorter on 32 of 54; the per-prompt ratio has a median of 0.94), wrote shorter answers and was done 22% sooner, with every
+known answer right for both. The mean depends on a few long answers: with 0.5.1 the same test gave 7% less reasoning and 12% less time. Its perplexity is
+slightly lower on both texts. The speed is the same, as it should be with the same engine.
 
 ## How it was measured
 

@@ -70,13 +70,13 @@ A conversation parked on a card that is now busy with another one is **handed to
 
 | conversation | handed over | read again |
 | --- | ---: | ---: |
-| 50,000 tokens | 7 ms | none (50,049 tokens reused) |
-| 250,000 tokens | 35 ms | none (250,049 tokens reused) |
+| 44,000 tokens | 7 ms | none |
+| 228,000 tokens | 34 ms | none |
 
 ![A conversation moves to a free card](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-handover.png)
 
-The move itself, from `/stats`, with a 768K context on two cards (0.5.0). The times are in **milliseconds**, thousandths of a second,
-also in the picture. Reading 250,000 tokens again would take about 4 minutes at 0.9.0's speed.
+The move itself, from `/stats`, with a 768K context on two cards (1.0.0, `bench/handover.py`). The times are in **milliseconds**, thousandths of a second,
+also in the picture. Reading 228,000 tokens again would take about 4 minutes.
 
 The answer is the same as if the conversation had never moved (from 0.6.0 to 0.8.0 one index key could be wrong after a
 move, see [[Long conversations]]; fixed in 0.9.0). If it cannot be handed over (it was evicted, or too little of
