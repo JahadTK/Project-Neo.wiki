@@ -13,6 +13,7 @@
 | `server/web/`, `server/monitor.py` | the web page and what it reads (`telemetry.py`: cards, processor, memory, drives) |
 | `server/neo_hardware.py` | the Hardware tab's root helper (`sudo ./neo hardware enable`) |
 | `release/` | how the ready-made engine is built and packed, and its notice |
+| `tests/full_test.py` | every test in one command, for changes and ports ([below](#the-full-test)); not the benchmark |
 | `bench/` | speed, perplexity and quality scripts (settings in `bench/env.sh`), texts, the draft corpus and raw results |
 | `bench/charts/` | the scripts that draw the images in `docs/images/` |
 | `docs/` | `UNITY-PLAN.md`: how the several-card server works, and every measurement behind it |
@@ -52,6 +53,36 @@ tool calls, images, the Anthropic and the Responses API, the update check, the c
 a note for each old `SOLO_*` name that is still set, the fingerprint's list of names that are not the engine's complete), constrained output against the model's real tokenizer (its first
 11 MB from Hugging Face, no weights) with a CPU-only build of the constraint code, and the release engine built from the
 pinned toolchain. `.github/ci/run.sh python|constrain|engine|pin` runs the same steps by hand.
+
+## The full test
+
+> **This is not the benchmark, and not needed to use Neo.** To see that an installation works: `./neo test` (seconds). To measure its speed: `./neo bench` (about four minutes).
+
+Since 1.2.0, `tests/full_test.py` runs every test in one command. It is for people who changed Neo's code or ported it to another card, and it takes two cards completely for hours: a bit over two on two
+P100s. It checks
+
+- the numbers: the logits of a fixed text by every way the engine computes them, twice, which must agree to the last bit; perplexity on two texts, for reading and for steps of 4, 12 and 16 tokens; one model on
+  one card against two linked ones;
+- the engine: storing, restoring and handing over conversations, four at once against each alone, logprobs against the processor;
+- the server: the APIs, tools, constrained output, images, 30 questions with known answers, a code hidden in a long document, and hundreds of requests that are repeated, continued and broken off;
+- speed, for the report only.
+
+```bash
+bash engine/build.sh                                                    # the engine with its tests
+python3 -m venv sdk && sdk/bin/pip install openai anthropic pydantic    # for two of the tests
+python3 tests/full_test.py run --one IQ3_XXS-00001-of-00002.gguf --two UD-Q4_K_XL-00001-of-00002.gguf \
+    --mmproj MMPROJ.gguf --sdk-python sdk/bin/python
+```
+
+It says what it is and asks before it starts (`--yes`: without asking). `--estimate` only says how long it takes, `--resume` goes on after an interruption. 16 GB of memory are enough; the models must be on an
+SSD. A failure is shown at once in a red block and again at the end. A test that could not run makes the result INCOMPLETE, never passed. Misses that the P100 has too are listed as known.
+
+At the end it names one file, `full-test-CARD-DATE.tar.gz`, with the report and all logs, without your user name, computer name and folders. `python3 tests/full_test.py compare THEIRS OURS` puts two reports of
+the same model files next to each other: on the same kind of card the logits must be the same to the last bit; between different cards the script names the limits it uses. It also notices other model files,
+changed tests, uncommitted code and tests that were left out.
+
+**A pull request with a port or a change to the engine** needs a passed report from the card it is for. We then run the same code on P100s, where nothing may change or get slower. Keep code for another card
+apart from the P100's, and send it in parts: support first, then each speedup.
 
 ## Benchmarks
 
