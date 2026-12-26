@@ -58,12 +58,13 @@ pinned toolchain. `.github/ci/run.sh python|constrain|engine|pin` runs the same 
 
 > **This is not the benchmark, and not needed to use Neo.** To see that an installation works: `./neo test` (seconds). To measure its speed: `./neo bench` (about four minutes).
 
-Since 1.2.0, `tests/full_test.py` runs every test in one command. It is for people who changed Neo's code or ported it to another card, and it takes two cards completely for hours: a bit over two on two
+Since 1.2.0, `tests/full_test.py` runs every test in one command. It is for people who changed Neo's code or ported it to another card, and it takes two cards completely for hours: about three on two
 P100s. It checks
 
 - the numbers: the logits of a fixed text by every way the engine computes them, twice, which must agree to the last bit; perplexity on two texts, for reading and for steps of 4, 12 and 16 tokens; one model on
   one card against two linked ones;
 - the engine: storing, restoring and handing over conversations, four at once against each alone, logprobs against the processor;
+- prompts of about 150 lengths, so that the last piece of a prompt has every size that another kernel handles, once more with everything that kernels leave out made invalid: what still reads it shows at once;
 - the server: the APIs, tools, constrained output, images, 30 questions with known answers, a code hidden in a long document, and hundreds of requests that are repeated, continued and broken off;
 - speed, for the report only.
 
