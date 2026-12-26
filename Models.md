@@ -53,12 +53,12 @@ One conversation, tokens per second (more: [[Performance]]):
 
 | one conversation | fresh text | code / doc edits | reading 39K tokens | writing after it |
 | --- | ---: | ---: | ---: | ---: |
-| Q4_K_XL, two cards | 167.6 | 349 / 375 | 2,239 | 135.8 |
-| IQ3_XXS, two cards | 163.4 | 334 / 362 | 2,196 | 137.9 |
-| IQ2_S, two cards | 165.9 | 327 / 352 | 2,196 | 142.7 |
-| IQ3_XXS, one card | 115.3 | 197 / 207 | 1,097 | 91.8 |
-| IQ2_S, one card | 116.6 | 196 / 207 | 1,108 | 106.4 |
-| Q4_K_XL, one card | 73.2 | 110 / 115 | 569 | 60.2 |
+| Q4_K_XL, two cards | 170.6 | 364 / 392 | 2,434 | 137.0 |
+| IQ3_XXS, two cards | 174.5 | 351 / 382 | 2,341 | 137.7 |
+| IQ2_S, two cards | 176.1 | 344 / 365 | 2,358 | 144.4 |
+| IQ3_XXS, one card | 130.6 | 253 / 275 | 1,133 | 104.7 |
+| IQ2_S, one card | 131.0 | 244 / 265 | 1,147 | 108.7 |
+| Q4_K_XL, one card | 77.2 | 121 / 128 | 581 | 66.7 |
 
 **`q4` on one 16 GB card** works too. A part of its experts then stays in 23 GB of system memory, and it writes at under half and reads at a quarter of the speed of two cards. A 12 GB card is too
 small for it.

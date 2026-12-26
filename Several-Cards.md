@@ -22,15 +22,15 @@ The cards are numbered as `nvidia-smi` numbers them.
 
 ## What it gives you
 
-N identical conversations (or prompts) at once, one per card, 64K context, IQ3_XXS (`bench/cards.py`), 1.0.0, two runs each. Each cell is the rate of each conversation or
+N identical conversations (or prompts) at once, one per card, 64K context, IQ3_XXS (`bench/cards.py`), 1.2.0; rows marked ¹ are 1.0.0's. Each cell is the rate of each conversation or
 prompt / the sum of the rates, in tokens/s:
 
 |  | 1 card | 2 cards | 3 cards |
 | --- | ---: | ---: | ---: |
-| writing, fresh text, 300 tokens, greedy | 116.4 / 116.2 | 115.0 / 229.6 | 115.7 / 345.4 (2.97x) |
-| the same at the model's sampling (1.0 / 0.95 / 20) | 105.5 / 105.4 | 104.6 / 208.2 | 105.5 / 315.4 (2.99x) |
-| writing a long answer, 2,048 tokens, greedy | 104.5 / 104.5 | 101.8 / 203.4 | 104.3 / 312.7 |
-| reading a fresh 60K-token prompt | 1092 / 1092 | 1096 / 2192 | 1091 / 3274 (3.00x) |
+| writing, fresh text, 300 tokens, greedy | 129.5 / 129.3 | 129.7 / 258.5 | 129.5 / 385.9 (2.98x) |
+| at the model's sampling (1.0 / 0.95 / 20) ¹ | 105.5 / 105.4 | 104.6 / 208.2 | 105.5 / 315.4 (2.99x) |
+| writing a long answer, 2,048 tokens, greedy ¹ | 104.5 / 104.5 | 101.8 / 203.4 | 104.3 / 312.7 |
+| reading a fresh 60K-token prompt | 1125 / 1125 | 1137 / 2274 | 1133 / 3399 (3.02x) |
 
 What the two figures mean, and what is left out of both:
 

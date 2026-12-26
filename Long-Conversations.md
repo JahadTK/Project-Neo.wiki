@@ -8,16 +8,18 @@
 The context can be **64K, 128K, 256K, 512K, 768K or 1M** (1,048,576 tokens, the model's own limit; since 0.8.0). The newest part of the conversation is on the card; older parts are in
 the computer's memory and are read from there as they are needed. Short prompts are as fast as with 64K.
 
-Tokens per second with that much in the conversation, reading the next part / writing the answer (1.0.0, a 1M context, one run):
+Tokens per second with that much in the conversation, reading the next part / writing the answer (1.2.0, a 1M context, one run):
 
 | tokens in the conversation | 32K | 128K | 256K | 512K | 900K |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Q4_K_XL, two cards | 2,201 / 149 | 2,053 / 135 | 1,774 / 118 | 1,441 / 100 | 1,107 / 84 |
-| IQ3_XXS, two cards | 2,174 / 145 | 2,077 / 130 | 1,900 / 123 | 1,694 / 99 | 1,438 / 84 |
-| IQ2_S, two cards | 2,215 / 146 | 2,133 / 127 | 1,944 / 123 | 1,730 / 102 | 1,472 / 81 |
-| IQ3_XXS, one card | 1,107 / 106 | 1,067 / 94 | 976 / 87 | 852 / 76 | 701 / 67 |
-| IQ2_S, one card | 1,111 / 107 | 1,071 / 94 | 993 / 90 | 872 / 79 | 720 / 67 |
-| Q4_K_XL, one card | 566 / 64 | 558 / 60 | 534 / 60 | 495 / 56 | 441 / 49 |
+| Q4_K_XL, two cards | 2,314 / 152 | 2,157 / 142 | 1,828 / 129 | 1,495 / 116 | 1,114 / 81 |
+| IQ3_XXS, two cards | 2,272 / 161 | 2,182 / 148 | 2,004 / 137 | 1,787 / 122 | 1,495 / 103 |
+| IQ2_S, two cards ¹ | 2,215 / 146 | 2,133 / 127 | 1,944 / 123 | 1,730 / 102 | 1,472 / 81 |
+| IQ3_XXS, one card | 1,149 / 124 | 1,101 / 109 | 1,004 / 104 | 873 / 92 | 715 / 80 |
+| IQ2_S, one card ¹ | 1,111 / 107 | 1,071 / 94 | 993 / 90 | 872 / 79 | 720 / 67 |
+| Q4_K_XL, one card ¹ | 566 / 64 | 558 / 60 | 534 / 60 | 495 / 56 | 441 / 49 |
+
+¹ Measured with 1.0.0, not repeated with 1.2.0.
 
 ![One conversation, up to 900K tokens](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/wiki/neo-context.png)
 

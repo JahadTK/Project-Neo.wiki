@@ -8,9 +8,9 @@ the *same* task alone. The numbers below come from other, longer tests and are n
 All numbers are from Tesla P100-PCIE-16GB cards at stock clocks (1328 MHz, 175 W limit), tokens per second, unless stated
 otherwise.
 
-## 1.0.0
+## 1.2.0
 
-Every model on one card and on two that work as one ([[Models]]), measured with `bench/matrix.py`, 24 December 2026; the result files are in `bench/results-1.0.0`.
+Every model on one card and on two that work as one ([[Models]]), measured with `bench/matrix.py`, 26 December 2026; the result files are in `bench/results-1.2.0`. Rows marked ¹ were measured with 1.0.0 (24 December, `bench/results-1.0.0`) and not again.
 
 ### One conversation
 
@@ -18,17 +18,17 @@ Every model on one card and on two that work as one ([[Models]]), measured with 
 
 | one conversation | fresh text | code / doc edits | reading 39K tokens | writing after it |
 | --- | ---: | ---: | ---: | ---: |
-| Q4_K_XL, two cards | 167.6 | 349 / 375 | 2,239 | 135.8 |
-| IQ3_XXS, two cards | 163.4 | 334 / 362 | 2,196 | 137.9 |
-| IQ2_S, two cards | 165.9 | 327 / 352 | 2,196 | 142.7 |
-| IQ3_XXS, one card | 115.3 | 197 / 207 | 1,097 | 91.8 |
-| IQ2_S, one card | 116.6 | 196 / 207 | 1,108 | 106.4 |
-| Q4_K_XL, one card | 73.2 | 110 / 115 | 569 | 60.2 |
+| Q4_K_XL, two cards | 170.6 | 364 / 392 | 2,434 | 137.0 |
+| IQ3_XXS, two cards | 174.5 | 351 / 382 | 2,341 | 137.7 |
+| IQ2_S, two cards | 176.1 | 344 / 365 | 2,358 | 144.4 |
+| IQ3_XXS, one card | 130.6 | 253 / 275 | 1,133 | 104.7 |
+| IQ2_S, one card | 131.0 | 244 / 265 | 1,147 | 108.7 |
+| Q4_K_XL, one card | 77.2 | 121 / 128 | 581 | 66.7 |
 
 ![Every model on one card and on two that work as one](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-models.png)
 
 Swift is as fast as IQ3_XXS. Q4_K_XL gains the most from two cards, because one card cannot hold it and has to fetch a part of its experts from system memory. The smaller files
-read twice as fast on two cards, edit 1.7 times and write fresh text 1.4 times as fast: a token that is written needs 80 exchanges between the cards, whatever the file. On two cards all four are
+read twice as fast on two cards, edit 1.4 times and write fresh text 1.3 times as fast: a token that is written needs 80 exchanges between the cards, whatever the file. On two cards all four are
 about equally fast, because the experts, the only large difference between the files, are then a small part of the time.
 
 ### Long conversations
@@ -37,12 +37,12 @@ One conversation in a 1M context that grows step by step: reading the next part 
 
 | tokens in the conversation | 32K | 128K | 256K | 512K | 900K |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Q4_K_XL, two cards | 2,201 / 149 | 2,053 / 135 | 1,774 / 118 | 1,441 / 100 | 1,107 / 84 |
-| IQ3_XXS, two cards | 2,174 / 145 | 2,077 / 130 | 1,900 / 123 | 1,694 / 99 | 1,438 / 84 |
-| IQ2_S, two cards | 2,215 / 146 | 2,133 / 127 | 1,944 / 123 | 1,730 / 102 | 1,472 / 81 |
-| IQ3_XXS, one card | 1,107 / 106 | 1,067 / 94 | 976 / 87 | 852 / 76 | 701 / 67 |
-| IQ2_S, one card | 1,111 / 107 | 1,071 / 94 | 993 / 90 | 872 / 79 | 720 / 67 |
-| Q4_K_XL, one card | 566 / 64 | 558 / 60 | 534 / 60 | 495 / 56 | 441 / 49 |
+| Q4_K_XL, two cards | 2,314 / 152 | 2,157 / 142 | 1,828 / 129 | 1,495 / 116 | 1,114 / 81 |
+| IQ3_XXS, two cards | 2,272 / 161 | 2,182 / 148 | 2,004 / 137 | 1,787 / 122 | 1,495 / 103 |
+| IQ2_S, two cards ¹ | 2,215 / 146 | 2,133 / 127 | 1,944 / 123 | 1,730 / 102 | 1,472 / 81 |
+| IQ3_XXS, one card | 1,149 / 124 | 1,101 / 109 | 1,004 / 104 | 873 / 92 | 715 / 80 |
+| IQ2_S, one card ¹ | 1,111 / 107 | 1,071 / 94 | 993 / 90 | 872 / 79 | 720 / 67 |
+| Q4_K_XL, one card ¹ | 566 / 64 | 558 / 60 | 534 / 60 | 495 / 56 | 441 / 49 |
 
 ![One conversation, up to 900K tokens](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/wiki/neo-context.png)
 
@@ -52,14 +52,14 @@ All together, 128K context each, with short prompts / at 13K to 17K tokens of co
 
 | conversations writing at once | 1 | 2 | 3 | 4 |
 | --- | ---: | ---: | ---: | ---: |
-| Q4_K_XL, two cards | 187 / 175 | 203 / 183 | 229 / 202 | 229 / 195 |
-| IQ3_XXS, two cards | 193 / 174 | 207 / 184 | 236 / 208 | 238 / 204 |
-| IQ2_S, two cards | 182 / 169 | 200 / 181 | 231 / 206 | 234 / 208 |
-| IQ3_XXS, one card | 142 / 127 | 150 / 134 | 161 / 143 | 159 / 138 |
-| IQ2_S, one card | 141 / 125 | 148 / 133 | 160 / 142 | 159 / 141 |
-| Q4_K_XL, one card | 81 / 76 | 77 / 73 | 79 / 75 | 77 / 75 |
+| Q4_K_XL, two cards | 201 / 187 | 218 / 196 | 241 / 214 | 239 / 214 |
+| IQ3_XXS, two cards | 202 / 190 | 217 / 204 | 242 / 226 | 244 / 225 |
+| IQ2_S, two cards ¹ | 182 / 169 | 200 / 181 | 231 / 206 | 234 / 208 |
+| IQ3_XXS, one card | 166 / 144 | 172 / 152 | 188 / 166 | 190 / 166 |
+| IQ2_S, one card ¹ | 141 / 125 | 148 / 133 | 160 / 142 | 159 / 141 |
+| Q4_K_XL, one card ¹ | 81 / 76 | 77 / 73 | 79 / 75 | 77 / 75 |
 
-Several long conversations at once, each with the longest context there is for so many:
+Several long conversations at once, each with the longest context there is for so many (1.0.0):
 
 | several long conversations writing | two: longest context each | index bits | together at 200K tokens each | four: longest context each | index bits | together at 100K tokens each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -76,23 +76,23 @@ A prompt of 50K tokens is read while another conversation writes at 14K tokens o
 
 | reading + writing, tokens per second | `writing` | `balanced` | `reading` |
 | --- | ---: | ---: | ---: |
-| Q4_K_XL, two cards | 854 + 117 | 1,346 + 72 | 1,753 + 31 |
-| IQ3_XXS, two cards | 870 + 111 | 1,346 + 68 | 1,786 + 29 |
-| IQ2_S, two cards | 877 + 112 | 1,347 + 69 | 1,806 + 30 |
-| IQ3_XXS, one card | 451 + 81 | 693 + 50 | 917 + 22 |
-| IQ2_S, one card | 455 + 80 | 705 + 49 | 922 + 21 |
-| Q4_K_XL, one card | 232 + 45 | 359 + 26 | 475 + 9 |
+| Q4_K_XL, two cards | 902 + 126 | 1,404 + 75 | 1,876 + 33 |
+| IQ3_XXS, two cards | 905 + 121 | 1,399 + 75 | 1,861 + 31 |
+| IQ2_S, two cards ¹ | 877 + 112 | 1,347 + 69 | 1,806 + 30 |
+| IQ3_XXS, one card | 459 + 95 | 718 + 58 | 941 + 24 |
+| IQ2_S, one card ¹ | 455 + 80 | 705 + 49 | 922 + 21 |
+| Q4_K_XL, one card ¹ | 232 + 45 | 359 + 26 | 475 + 9 |
 
 With four at once, all together:
 
 | prompts read + answers written | `writing` | `balanced` | `reading` |
 | --- | ---: | ---: | ---: |
-| Q4_K_XL, two cards: 1 + 3 | 862 + 120 | 1,328 + 75 | 1,754 + 33 |
-| Q4_K_XL, two cards: 2 + 2 | 871 + 101 | 1,337 + 68 | 1,765 + 30 |
-| Q4_K_XL, two cards: 3 + 1 | 869 + 112 | 1,347 + 70 | 1,787 + 29 |
-| IQ3_XXS, one card: 1 + 3 | 455 + 88 | 694 + 54 | 913 + 23 |
-| IQ3_XXS, one card: 2 + 2 | 451 + 79 | 699 + 51 | 916 + 22 |
-| IQ3_XXS, one card: 3 + 1 | 446 + 80 | 693 + 50 | 915 + 22 |
+| Q4_K_XL, two cards: 1 + 3 | 890 + 129 | 1,382 + 81 | 1,833 + 35 |
+| Q4_K_XL, two cards: 2 + 2 | 909 + 106 | 1,383 + 70 | 1,820 + 32 |
+| Q4_K_XL, two cards: 3 + 1 | 896 + 120 | 1,396 + 72 | 1,847 + 31 |
+| IQ3_XXS, one card: 1 + 3 | 467 + 103 | 712 + 63 | 936 + 27 |
+| IQ3_XXS, one card: 2 + 2 | 463 + 88 | 712 + 57 | 938 + 25 |
+| IQ3_XXS, one card: 3 + 1 | 459 + 94 | 716 + 58 | 950 + 25 |
 
 Several prompts with nobody writing are read as fast together as one alone. More: [[Several conversations]].
 
@@ -237,15 +237,15 @@ gates, and `NEO_MVS_H16=0` for 0.6.2's arithmetic: [[Numerics]].
 
 ## Several cards
 
-N identical conversations (or prompts) at once, one per card, 64K context, a copy of IQ3_XXS on each (`bench/cards.py`), 1.0.0, two runs each.
+N identical conversations (or prompts) at once, one per card, 64K context, a copy of IQ3_XXS on each (`bench/cards.py`), 1.2.0; rows marked ¹ are 1.0.0's, two runs each.
 Each cell is the rate of each conversation or prompt / the sum of the rates:
 
 |  | 1 card | 2 cards | 3 cards |
 | --- | ---: | ---: | ---: |
-| writing, fresh text, 300 tokens, greedy | 116.4 / 116.2 | 115.0 / 229.6 | 115.7 / 345.4 (2.97x) |
-| the same at the model's sampling (1.0 / 0.95 / 20) | 105.5 / 105.4 | 104.6 / 208.2 | 105.5 / 315.4 (2.99x) |
-| writing a long answer, 2,048 tokens, greedy | 104.5 / 104.5 | 101.8 / 203.4 | 104.3 / 312.7 |
-| reading a fresh 60K-token prompt | 1092 / 1092 | 1096 / 2192 | 1091 / 3274 (3.00x) |
+| writing, fresh text, 300 tokens, greedy | 129.5 / 129.3 | 129.7 / 258.5 | 129.5 / 385.9 (2.98x) |
+| at the model's sampling (1.0 / 0.95 / 20) ¹ | 105.5 / 105.4 | 104.6 / 208.2 | 105.5 / 315.4 (2.99x) |
+| writing a long answer, 2,048 tokens, greedy ¹ | 104.5 / 104.5 | 101.8 / 203.4 | 104.3 / 312.7 |
+| reading a fresh 60K-token prompt | 1125 / 1125 | 1137 / 2274 | 1133 / 3399 (3.02x) |
 
 0.10.2's: fresh text 113.9 / 113.8, 113.9 / 227.5 and 114.4 / 341.9 on 1, 2 and 3 cards; at the model's sampling 101.9 / 101.8, 102.5 / 204.4 and 102.6 / 306.8.
 
@@ -319,16 +319,16 @@ The move itself, from `/stats`, with a 768K context on two cards (1.0.0, `bench/
 
 ![Project Neo against llama.cpp on the same card](https://raw.githubusercontent.com/JahadTK/Project-Neo/main/docs/images/neo-unity-speed.png)
 
-| test, tokens per second | Project Neo 1.0.0, 64K context | llama.cpp d264076 | ratio |
+| test, tokens per second | Project Neo 1.2.0, 64K context | llama.cpp d264076 | ratio |
 | --- | ---: | ---: | ---: |
-| writing, fresh text | 115.3 | 44.4 | 2.6x |
-| code edits (a .py file repeated with a change) | 196.5 | 57.7 | 3.4x |
-| doc edits (a .md file repeated with a change) | 207 | 62.0 | 3.3x |
-| reading a 38.8K-token prompt | 1,097 | 395 | 2.8x |
-| writing after the long read | 91.8 | 33.1 | 2.8x |
-| reading a 2K / 8K-token prompt | 949 / 1,067 | 522 / 506 | 1.8x / 2.1x |
+| writing, fresh text | 130.6 | 44.4 | 2.9x |
+| code edits (a .py file repeated with a change) | 253.5 | 57.7 | 4.4x |
+| doc edits (a .md file repeated with a change) | 275.5 | 62.0 | 4.4x |
+| reading a 38.8K-token prompt | 1,133 | 395 | 2.9x |
+| writing after the long read | 104.7 | 33.1 | 3.2x |
+| reading a 2K / 8K-token prompt | 1,004 / 1,118 | 522 / 506 | 1.9x / 2.2x |
 
-Project Neo: 24 December 2026, the mean of four runs. llama.cpp was measured on 8 December and not again: a newer version may be faster.
+Project Neo: 26 December 2026, the median of four runs. llama.cpp was measured on 8 December and not again: a newer version may be faster.
 
 llama.cpp is upstream commit d264076 on the same card with the same model file, built for `sm_60` with CUDA 12.6, with its
 MTP drafting on (`bench/llama_ref.sh`). Project Neo drafts with the model's MTP block and with n-gram lookup.
@@ -344,15 +344,15 @@ MTP drafting on (`bench/llama_ref.sh`). Project Neo drafts with the model's MTP 
 Since 1.0.0 Neo runs the file the 2-card engines run, Unsloth's UD-Q4_K_XL, split over two P100s as they do. The same test (Scream-P100's own `bench.py`, one conversation,
 64K context) on the same two cards, one engine at a time, tokens per second:
 
-| test | Project Neo 1.0.0 | [Scream-P100](https://github.com/Megla123/Scream-P100) a1e6ca2 | [TK-P100](https://github.com/JahadTK/TK-P100) 2abc900 |
+| test | Project Neo 1.2.0 | [Scream-P100](https://github.com/Megla123/Scream-P100) a1e6ca2 | [TK-P100](https://github.com/JahadTK/TK-P100) 2abc900 |
 | --- | ---: | ---: | ---: |
-| writing, fresh text | 167.6 | 158.5 | 149.6 |
-| code edits | 349 | 325 | 308 |
-| doc edits | 375 | 344 | 333 |
-| reading a 38.8K-token prompt | 2,239 | 2,183 | 1,884 |
-| writing after the long read | 135.8 | 129.3 | 131.4 |
+| writing, fresh text | 170.6 | 158.5 | 149.6 |
+| code edits | 364 | 325 | 308 |
+| doc edits | 392 | 344 | 333 |
+| reading a 38.8K-token prompt | 2,434 | 2,183 | 1,884 |
+| writing after the long read | 137.0 | 129.3 | 131.4 |
 
-Project Neo was measured on 24 December 2026, Scream-P100 on 22 December and TK-P100 on 9 December; newer versions of either may be faster.
+Project Neo was measured on 26 December 2026, Scream-P100 on 22 December and TK-P100 on 9 December; newer versions of either may be faster.
 
 ## Perplexity against llama.cpp
 

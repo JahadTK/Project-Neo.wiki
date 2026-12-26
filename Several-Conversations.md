@@ -25,7 +25,7 @@ answered while a long answer is written or a long prompt is read, and the card w
 
 ## What to expect
 
-The speeds are from 1.0.0, the waiting times from 0.10.0 or its development builds, in tokens per second unless the table says seconds or ms. What each test did is said with its table.
+The speeds are from 1.2.0 (rows marked ¹ and the shares of work: 1.0.0), the waiting times from 0.10.0 or its development builds, in tokens per second unless the table says seconds or ms. What each test did is said with its table.
 
 ### Everyone writes
 
@@ -33,12 +33,12 @@ One to four conversations, greedy, 128K context, each past its prompt; measured 
 
 | conversations writing at once | 1 | 2 | 3 | 4 |
 | --- | ---: | ---: | ---: | ---: |
-| Q4_K_XL, two cards | 187 / 175 | 203 / 183 | 229 / 202 | 229 / 195 |
-| IQ3_XXS, two cards | 193 / 174 | 207 / 184 | 236 / 208 | 238 / 204 |
-| IQ2_S, two cards | 182 / 169 | 200 / 181 | 231 / 206 | 234 / 208 |
-| IQ3_XXS, one card | 142 / 127 | 150 / 134 | 161 / 143 | 159 / 138 |
-| IQ2_S, one card | 141 / 125 | 148 / 133 | 160 / 142 | 159 / 141 |
-| Q4_K_XL, one card | 81 / 76 | 77 / 73 | 79 / 75 | 77 / 75 |
+| Q4_K_XL, two cards | 201 / 187 | 218 / 196 | 241 / 214 | 239 / 214 |
+| IQ3_XXS, two cards | 202 / 190 | 217 / 204 | 242 / 226 | 244 / 225 |
+| IQ2_S, two cards ¹ | 182 / 169 | 200 / 181 | 231 / 206 | 234 / 208 |
+| IQ3_XXS, one card | 166 / 144 | 172 / 152 | 188 / 166 | 190 / 166 |
+| IQ2_S, one card ¹ | 141 / 125 | 148 / 133 | 160 / 142 | 159 / 141 |
+| Q4_K_XL, one card ¹ | 81 / 76 | 77 / 73 | 79 / 75 | 77 / 75 |
 
 | IQ3_XXS on one card | 1 | 2 | 3 | 4 |
 | --- | ---: | ---: | ---: | ---: |
@@ -68,12 +68,12 @@ writes at about 14K tokens of context; 128K context, two slots; read + written, 
 
 | reading + writing, tokens per second | `writing` | `balanced` | `reading` |
 | --- | ---: | ---: | ---: |
-| Q4_K_XL, two cards | 854 + 117 | 1,346 + 72 | 1,753 + 31 |
-| IQ3_XXS, two cards | 870 + 111 | 1,346 + 68 | 1,786 + 29 |
-| IQ2_S, two cards | 877 + 112 | 1,347 + 69 | 1,806 + 30 |
-| IQ3_XXS, one card | 451 + 81 | 693 + 50 | 917 + 22 |
-| IQ2_S, one card | 455 + 80 | 705 + 49 | 922 + 21 |
-| Q4_K_XL, one card | 232 + 45 | 359 + 26 | 475 + 9 |
+| Q4_K_XL, two cards | 902 + 126 | 1,404 + 75 | 1,876 + 33 |
+| IQ3_XXS, two cards | 905 + 121 | 1,399 + 75 | 1,861 + 31 |
+| IQ2_S, two cards ¹ | 877 + 112 | 1,347 + 69 | 1,806 + 30 |
+| IQ3_XXS, one card | 459 + 95 | 718 + 58 | 941 + 24 |
+| IQ2_S, one card ¹ | 455 + 80 | 705 + 49 | 922 + 21 |
+| Q4_K_XL, one card ¹ | 232 + 45 | 359 + 26 | 475 + 9 |
 
 The split is the same with three and four conversations. Four slots, all together:
 

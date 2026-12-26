@@ -5,6 +5,8 @@ from scratch for `sm_60` and for this model's GGUF; it does not link ggml or lla
 quantized block layouts). The model sits in VRAM, on one card or split over two; what does not fit there comes from system memory as it is needed. It serves
 OpenAI and Anthropic API requests with tool calls for agents.
 
+**New in 1.2.0:** faster on every setup, most of all writing on one card ([[Performance]]); a full test for people who change Neo or port it to another card ([[Contributing]]).
+
 **New in 1.1.0:** a list of the conversations on the [[Web page]], to delete some or all of them.
 
 **New in 1.0.0:** any model on any card, or on two cards that work as one, side by side at one address ([[Models]]); a larger, more accurate model

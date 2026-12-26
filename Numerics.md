@@ -29,6 +29,11 @@ been verified.
   The weights decode exactly to fp16 integers. Block scales, Q4_K/Q5_K mins (with fp32 activation sums), the sums across
   lanes and the row sums stay fp32.
 
+## 1.2.0: the same sums in another order
+
+1.2.0's faster kernels add the same products, in the same precision, in another order in places: when one card writes, and in the steps of 7,168 tokens in which two linked cards read for one conversation. So the last bits of a sum
+can differ from 1.1.0's, and conversations stored by such a setup are read again once. Two linked cards with several slots give the same bits as 1.1.0. Nothing went to a lower precision.
+
 ## 1.0.0: two cards as one
 
 Two linked cards each compute their half of every sum and add the halves in fp32, so the numbers are rounded in another order than on one card. Their kernels for writing also take products in
